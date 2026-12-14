@@ -1,12 +1,9 @@
 # Kitchen Index for Kodi
 
-**0.1.0 Alpha** is the first alpha of the `plugin.video.kitchenindex` video
-add-on. The exact install ZIP passed isolated Linux Kodi checks on **19.5
-Matrix, 20.5 Nexus, 21.3 Omega and 22 Piers RC2**, including library browsing,
-playback and a large test library. Earlier automated Omega runs hit an
-intermittent crash or a playback-focus timeout; the full rerun, playback
-retest and ordinary remote-paced restart check passed. This does not cover
-every platform or skin.
+**0.1.1 Alpha** adds optional Food pack downloads to the `plugin.video.kitchenindex` video
+add-on. It targets **19.5 Matrix, 20.5 Nexus, 21.3 Omega and 22 Piers RC2**.
+The original 0.1.0 Alpha was tested on all four under Linux. See the release
+notes for version-specific test coverage.
 
 Kitchen Index helps you find cooking episodes in your Kodi library by
 ingredient or dish. It builds a local index from the titles and plots of TV
@@ -26,8 +23,8 @@ The screenshots show synthetic libraries.
   open **Add-ons → Install from repository** in Kodi, select that repository,
   and install **Kitchen Index** under **Video add-ons**. Check the
   [catalog page](https://kcook98765.github.io/kcook-lab-repo/) for availability.
-- **Direct ZIP.** From the [GitHub prerelease](https://github.com/kcook98765/kodi-kitchen-index/releases/tag/v0.1.0),
-  download the attached `plugin.video.kitchenindex-0.1.0.zip` and compare its SHA-256 to the
+- **Direct ZIP.** From the [GitHub prerelease](https://github.com/kcook98765/kodi-kitchen-index/releases),
+  download the attached `plugin.video.kitchenindex-<version>.zip` and compare its SHA-256 to the
   accompanying checksum. For a local evaluation, build the same ZIP using the
   commands below. In Kodi, open **Add-ons → Install from zip file** and select
   the ZIP. Kodi may ask you to enable **Unknown sources** for ZIP installation.
@@ -66,8 +63,10 @@ state as usual when you play an episode.
 The built-in vocabulary contains 843 terms and 298 aliases. No seed is
 required or included. **More → Index files and packs** offers separate,
 explicit imports for local Food seed files, shareable vocabulary and personal
-episode links. Keep personal link files private. Hosted Food pack downloads
-are disabled in this alpha. See the [pack guide](docs/shareable-packs.md).
+episode links. Keep personal link files private. Use **Food pack downloads
+and updates** to browse packs for matching Food shows and download one,
+several, or all on demand. Automatic updates are off by default.
+See the [pack guide](docs/shareable-packs.md).
 
 ## Build and test
 
@@ -78,7 +77,7 @@ standard library.
 python3 -B tools/update_dictionary.py --check
 PYTHONPATH=plugin.video.kitchenindex python3 -B -m unittest discover -s tests -v
 python3 -B tools/package.py
-python3 -B tools/package.py --verify dist/plugin.video.kitchenindex-0.1.0.zip
+python3 -B tools/package.py --verify dist/plugin.video.kitchenindex-0.1.1.zip
 ```
 
 `tools/package.py` writes the install ZIP and its SHA-256 sidecar into `dist/`.

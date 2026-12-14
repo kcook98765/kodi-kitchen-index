@@ -18,7 +18,7 @@ from pack_catalog import (CATALOG_ASSET, CATALOG_LIMIT, INSTALLED_FILE, installe
                           local_series, plan, read_catalog, validate_payload)
 from pack_transport import HOST, HttpsTransport, PackDownloadError, configured_transport, public_addresses
 import profile_index
-from profile_index import INDEX, PENDING, ProfileIndex
+from profile_index import INDEX, PENDING, HostedInstall, ProfileIndex
 from seeds import SEED_FILE, seed_bytes
 from test_profile_index import Library, PACKAGE, SHOW, record, row
 from test_seeds import kodi_addon
@@ -158,7 +158,7 @@ class TransportTests(TestCase):
                              [("8.8.8.8", 443)])
             dns.assert_called_once_with(HOST, 443, type=socket.SOCK_STREAM)
 
-        self.assertIsNone(configured_transport())
+        self.assertEqual(configured_transport().base, "/kcook98765/kodi-kitchen-index-packs/main/")
         with self.assertRaises(ValueError):
             HttpsTransport("owner", "repository", "../ref")
         transport = HttpsTransport("owner", "repository", "main")
@@ -177,7 +177,7 @@ class TransportTests(TestCase):
             tls.return_value.wrap_socket.assert_called_once_with(raw.return_value.__enter__.return_value,
                                                                   server_hostname=HOST)
             request = connection.sendall.call_args.args[0]
-            self.assertIn(b"GET /owner/repository/main/kitchen-index/v1/catalog.v1.json HTTP/1.1", request)
+            self.assertIn(b"GET /owner/repository/main/catalog.v1.json HTTP/1.1", request)
             self.assertIn(f"Host: {HOST}".encode(), request)
             self.assertNotIn(b"private", request)
             self.assertNotIn(b"Authorization", request)
@@ -216,9 +216,12 @@ class IntegrationTests(TestCase):
         self.route("packs")
         self.assertTrue(any("view=hosted-packs" in call.args[1]
                             for call in self.app.xbmcplugin.addDirectoryItem.call_args_list))
-        self.route("hosted-packs&url=http://127.0.0.1")
-        dialog.ok.assert_called_with("Kitchen Index",
-                                     "Food pack downloads are unavailable until an official catalog is configured.")
+        # URL parameters cannot replace the trusted source. Cancel without network.
+        dialog.select.return_value = -1
+        with mock.patch.dict(self.app.pack_menu.__globals__, {"configured_transport": mock.Mock()}) as target:
+            self.route("hosted-packs&url=http://127.0.0.1")
+            target["configured_transport"].assert_called_once_with()
+            target["configured_transport"].return_value.get.assert_not_called()
         self.assertFalse((self.path / INSTALLED_FILE).exists())
 
         # The normal file picker loads a manual seed that uses another public provider.
@@ -233,6 +236,7 @@ class IntegrationTests(TestCase):
 
         dialog.select.return_value = 0
         dialog.multiselect.return_value = [0]
+        dialog.yesno.return_value = True
         self.route("hosted-packs", transport)
         self.assertEqual(transport.calls, [(CATALOG_ASSET, CATALOG_LIMIT), (self.a[0]["asset"], len(self.a[1]))])
         self.assertEqual(self.store.snapshot()[2]["First hosted flavor"], [1])
@@ -272,6 +276,61 @@ class IntegrationTests(TestCase):
         self.route("hosted-packs", updates)
         self.assertEqual([name for name, _ in updates.calls], [CATALOG_ASSET])
         self.assertEqual((self.path / INSTALLED_FILE).stat().st_mtime_ns, before)
+
+    def test_cancel_browse_then_multiselect_and_installed_status(self):
+        dialog = self.app.xbmcgui.Dialog.return_value
+        transport = FixtureTransport(self.a, self.other_pack)
+        dialog.select.return_value = 0
+        dialog.multiselect.return_value = [0, 1]
+        dialog.yesno.return_value = False
+        self.route("hosted-packs", transport)
+        self.assertEqual([name for name, _ in transport.calls], [CATALOG_ASSET])
+        self.assertFalse((self.path / INSTALLED_FILE).exists())
+        dialog.yesno.return_value = True
+        self.route("hosted-packs", transport)
+        self.assertEqual(set(installed_packs(self.path).revisions), {SERIES, OTHER_SERIES})
+        downloaded = list(transport.calls)
+        dialog.select.return_value = 4
+        self.route("hosted-packs", transport)
+        self.assertEqual(transport.calls, downloaded)
+        self.assertIn(f"TVDB {SERIES} · r1", dialog.select.call_args.args[1])
+        dialog.select.return_value = 0
+        dialog.multiselect.return_value = None
+        self.route("hosted-packs", FixtureTransport(self.b, self.other_pack))
+        self.assertIn("r1 → r2", dialog.multiselect.call_args.args[1][0])
+
+    def test_explicit_all_batch_has_no_eight_pack_truncation(self):
+        program = self.app.pack_menu.__globals__
+        transport = mock.Mock()
+        fake_store = mock.Mock()
+        fake_store.install_hosted.return_value = True
+        client = program["PackClient"](fake_store, transport)
+        entries = tuple(replace(entry_from(self.a[0]), series=str(number)) for number in range(100, 124))
+        update = mock.Mock()
+        self.assertEqual(client.apply(entries, lambda: False, progress_update=update), (24, 0, (), 0))
+        self.assertEqual(transport.get.call_count, 24)
+        update.assert_called_with(23, 24)
+        self.assertEqual(client.apply(entries, lambda: True), (0, 24, (), 0))
+
+    def test_zero_match_first_install_rejected_future_update_kept_and_scanned_later(self):
+        future = row(500, "Future Supper")
+        unmatched_first = asset(1, record(future, "Future fixture flavor"))
+        with self.assertRaisesRegex(ValueError, "No new pack records matched"):
+            self.install(unmatched_first)
+        self.assertFalse((self.path / INSTALLED_FILE).exists())
+        self.assertEqual(self.install(self.a), HostedInstall.APPLIED)
+        later = asset(2, record(future, "Future fixture flavor"))
+        dialog = self.app.xbmcgui.Dialog.return_value
+        dialog.select.return_value = 2
+        dialog.yesno.return_value = True
+        self.route("hosted-packs", FixtureTransport(later))
+        self.assertIn("no new local episode matches yet", dialog.notification.call_args.args[1])
+        revision = installed_packs(self.path).revisions[SERIES]
+        self.assertEqual(revision[0], 2)
+        self.assertNotIn("Future fixture flavor", self.open_store().snapshot()[2])
+        self.library.rows.insert(-1, future)
+        self.open_store().refresh(lambda: False)
+        self.assertEqual(self.open_store().snapshot()[2]["Future fixture flavor"], [500])
 
     def test_interruption_before_and_after_commit_reopens_consistent_index_and_revision(self):
         self.assertTrue(self.install(self.a))

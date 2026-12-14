@@ -13,8 +13,7 @@ from time import monotonic
 from pack_catalog import ASSET_PATTERN, CATALOG_ASSET, CATALOG_LIMIT, PACK_LIMIT
 
 HOST = "raw.githubusercontent.com"
-# Hosted Food pack downloads are disabled without a configured source.
-CATALOG_SOURCE = None
+CATALOG_SOURCE = ("kcook98765", "kodi-kitchen-index-packs", "main")
 REQUEST_SECONDS = 8
 IO_SECONDS = 3
 REPOSITORY_SEGMENT = r"[A-Za-z0-9][A-Za-z0-9_.-]{0,99}"
@@ -80,7 +79,7 @@ class HttpsTransport:
         if not all(isinstance(piece, str) and re.fullmatch(REPOSITORY_SEGMENT, piece)
                    for piece in (owner, repository, ref)):
             raise ValueError("Invalid fixed Food pack repository.")
-        self.base = f"/{owner}/{repository}/{ref}/kitchen-index/v1/"
+        self.base = f"/{owner}/{repository}/{ref}/"
 
     def get(self, asset, limit, cancelled):
         named_limit = CATALOG_LIMIT if asset == CATALOG_ASSET else PACK_LIMIT

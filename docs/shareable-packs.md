@@ -33,8 +33,29 @@ and Plex IDs, paths, plaintext episode titles, viewing history and locks.
 
 ## Hosted Food packs
 
-Hosted Food pack downloads are disabled in 0.1.0 Alpha. The local file picker
-works offline.
+**More → Index files and packs → Food pack downloads and updates** lets you
+browse one pack per matching series. Select one or several, or choose
+**Download all matching packs**. Only unique TVDB series matches in local
+Food and Cooking shows are offered. A TVDB series match does not mean your
+library has every episode in the pack. The count shown describes the pack,
+not the number of episodes matched locally.
+
+Browsing fetches only the public catalog from the
+[Kitchen Index packs repository](https://github.com/kcook98765/kodi-kitchen-index-packs).
+Nothing downloads until you confirm. Matching occurs locally; requests do not
+send your library or Kodi IDs. GitHub receives the request for each file you
+choose to download. Existing pack revisions are displayed under **Installed
+pack revisions**. Use **Check installed packs for updates** to look for newer
+revisions. Automatic updates of installed packs are available as a separate
+opt-in and are off by default. The local file picker still works offline.
+
+A first download must match an episode in your library. An update to an
+installed pack can also add tags for episodes you do not yet have, as long
+as that series still has a matching episode. Later scans can pick up those
+tags as you add episodes. Revisions do not remove earlier tags.
+Bad checksums, conflicting
+identities, and rollbacks leave the installed copy intact. A canceled batch
+keeps any packs that finished before cancellation.
 
 ## Local matches and locks
 

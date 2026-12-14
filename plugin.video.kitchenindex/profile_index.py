@@ -1,5 +1,6 @@
 """Local profile transactions for index refreshes and additive imports."""
 from contextlib import closing, contextmanager
+from enum import IntEnum
 from hashlib import sha256
 import json
 import os
@@ -19,6 +20,12 @@ from vocabulary import (MAX_BYTES as VOCAB_BYTES, PACK_FILENAME as VOCAB_FILE, m
 INDEX = "index.json"
 PENDING = "index-pending.json"
 IMPORT_LIMITS = {"seed": EPISODE_BYTES, "personal": EPISODE_BYTES, "vocabulary": VOCAB_BYTES}
+
+
+class HostedInstall(IntEnum):
+    NO_CHANGE = 0
+    APPLIED = 1
+    FUTURE_ONLY = 2
 
 
 class ProfileBusy(LibraryError):
@@ -199,7 +206,7 @@ class ProfileIndex:
             if warnings:
                 raise LibraryError("Food pack revision or checksum conflicts with the installed version.")
             if not updates:
-                return False
+                return HostedInstall.NO_CHANGE
             manual = read_seed(self.path / SEED_FILE)
             if manual.signature:
                 merge_episode_pack(manual, FoodSeed(payload), payload)
@@ -210,13 +217,21 @@ class ProfileIndex:
             if merged is not None:
                 current = self.inputs()
                 packs = self.packs(seed=manual, hosted=candidate.seed)
+                eligible = touched
+                if entry.series in installed.revisions:
+                    # An installed series may add only episodes the user does not
+                    # have yet, provided this same series still binds locally.
+                    eligible = {number for number, record in enumerate(candidate.seed.records)
+                                if record[1]["tvdb"] == entry.series}
                 self.commit(current, (current[0], packs), INSTALLED_FILE, data, INSTALLED_LIMIT,
-                            cancelled, candidate.seed, touched)
+                            cancelled, candidate.seed, eligible)
+                if not candidate.seed.hits.intersection(touched):
+                    return HostedInstall.FUTURE_ONLY
             else:
                 # The full validated seed is already stored. Its revision can
                 # advance without rebuilding a byte-identical episode index.
                 write_local(self.path / INSTALLED_FILE, data, INSTALLED_LIMIT, cancelled)
-            return True
+            return HostedInstall.APPLIED
 
     def add_term(self, name, synonyms, cancelled):
         with profile_writer(self.path, 2):
