@@ -1,0 +1,45 @@
+# Kitchen Index for Kodi
+
+Find cooking episodes in your Kodi library by ingredient or recipe name. Select
+**Lemon · 12**, for example, to see the 12 matching episodes in Kodi's native
+episode list.
+
+**Status:** Private development setup. No installable add-on yet.
+
+## How it should work
+
+1. Scan existing TV episodes from shows in the **Food** genre, using metadata
+   Kodi already has, such as episode titles and plots. Read the show genre
+   when Kodi does not report an episode genre.
+2. Match a broad dictionary of ingredients and recipe names. Keep aliases
+   together (for example, *garbanzo bean* and *chickpea*) and count each
+   episode only once per term. Prefer whole terms and phrases over a loose
+   substring, so *ham* does not match *hamburger*.
+3. Show only terms that match the library, with their episode counts. The
+   alphabet strip skips letters with no results and should be easy to use
+   with a remote. Back from the episode list returns to the selected term.
+4. Open matches as a native Kodi episode listing. Keep normal episode
+   artwork, information, and playback behavior where Kodi supports it.
+   Selecting a term browses the list; it does not start playback.
+
+## First testable build
+
+Use a small synthetic Food library and a starter dictionary to prove the
+complete path: scan, browse, select, and return. Include titles and plots
+with aliases, punctuation, ambiguous terms, duplicate hits, missing metadata,
+and a non-Food show that should not appear. Verify on disposable Kodi on
+MS-A2 before growing the dictionary or qualifying additional Kodi versions.
+
+Use Kodi's documented library queries rather than reading or writing its
+database directly. Store the index in the add-on's own data directory.
+A refresh updates that index, not Kodi's episode metadata, watched status,
+or media files. Plan a manual refresh first; add incremental background
+updates only after measuring scan time against a larger library.
+
+## Dictionary
+
+Keep the dictionary separate from the matching code. Start with original
+test terms. Before bundling a large dataset, choose a maintainable source
+or build one, record its provenance and license, and test it for false
+matches. The add-on indexes names and terms; it does not need to bundle
+recipe instructions or send library metadata to an external service.
