@@ -54,6 +54,12 @@ Captured on Kodi 19.5 for Windows using a real Food and Cooking library.
 
 ![With L selected, the term list shows 30 terms and 202 matches for Lamb; the selected episode and its plot are visible on the right](docs/screenshots/episode-pane-real.png)
 
+## Walkthrough
+
+[Watch the 94-second Kitchen Index walkthrough on YouTube](https://youtu.be/6j_-_7Hbg24).
+See how to pick a letter and an ingredient, scroll the matching episodes and
+read their plots, and browse optional series packs without installing one.
+
 ## Install
 
 - **Kodi repository.** After the add-on is available in `kcook-lab-repo`,
