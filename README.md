@@ -46,11 +46,13 @@ earlier ones or changing locked episodes. See the
 [pack guide](docs/shareable-packs.md) for matching requirements, offline
 imports, and what gets exported.
 
-![Kitchen Home with the recently aired, recently added, and unwatched shelves](plugin.video.kitchenindex/resources/screenshots/kitchen-home.png)
+## Screenshots
 
-![Lemon matches with the focused episode's plot visible below the list](plugin.video.kitchenindex/resources/screenshots/episode-pane.png)
+Captured on Kodi 19.5 for Windows using a real Food and Cooking library.
 
-The screenshots show synthetic libraries.
+![Kitchen Home showing the Browse Index button and shelves with cooking episodes](docs/screenshots/kitchen-home-real.png)
+
+![With L selected, the term list shows 30 terms and 202 matches for Lamb; the selected episode and its plot are visible on the right](docs/screenshots/episode-pane-real.png)
 
 ## Install
 
