@@ -5,11 +5,46 @@ add-on. It targets **19.5 Matrix, 20.5 Nexus, 21.3 Omega and 22 Piers RC2**.
 The original 0.1.0 Alpha was tested on all four under Linux. See the release
 notes for version-specific test coverage.
 
-Kitchen Index helps you find cooking episodes in your Kodi library by
-ingredient or dish. It builds a local index from the titles and plots of TV
-shows tagged **Food** or **Cooking**. Open **Browse Index**, choose a letter,
-and focus an episode to read its plot. Use **Search** to find episodes by
-title, series, plot, or index term.
+Kitchen Index is a cookbook-style index for the cooking shows already in
+your Kodi library. Pick an ingredient or dish, such as **Lemon** or
+**Chicken pot pie**, to find episodes that mention or feature it. The index
+takes you to the matching episodes in your library; it does not add videos
+or recipes. Kodi shows must have the **Food** or **Cooking** genre.
+
+**No built-in telemetry.** Scanning and matching happen on your device,
+and you can use the index without contacting GitHub. Series packs are
+optional and under your control: browse when you want, confirm the packs
+you want to import, and opt in separately if you want installed packs
+updated automatically.
+
+## Three ways to build your index
+
+1. **Start with the built-in scan.** Open Kitchen Index and it scans episode
+   titles and plots on your device using its built-in list of 843 ingredients
+   and dishes, plus 298 aliases. No setup, download, or seed pack is
+   required. The results depend on the metadata in your library.
+2. **Add optional series seed packs.** A seed pack links specific episodes
+   to ingredients and dishes, so it can find matches even when Kodi’s plot
+   leaves them out. Open **More → Index files and packs → Food pack downloads
+   and updates** to browse [hosted series packs](https://github.com/kcook98765/kodi-kitchen-index-packs)
+   that match TVDB series IDs in your Kodi library. Choose one, several, or
+   **Download all matching packs**. Nothing downloads at startup by default;
+   automatic updates for installed packs are opt-in. To use a JSON pack
+   you already have, choose **Import Food seed** in the same menu.
+3. **Edit your own matches and share a pack.** Use **More → Add index term**
+   to add an ingredient or dish and optional synonyms. Open **Edit Kitchen
+   Index matches** from a Food or Cooking show’s context menu to add, remove,
+   replace, or lock tags for an episode. Use **More → Index files and packs →
+   Export Food seed** to select a show, episodes, and the tags you want to
+   share. Others can import the JSON file against their own libraries. It
+   uses public episode or series identifiers, not local Kodi IDs, file
+   paths, or viewing history. The add-on saves the file locally; you choose
+   whether and where to share it.
+
+Use any combination of the three. Imports add matches without removing
+earlier ones or changing locked episodes. See the
+[pack guide](docs/shareable-packs.md) for matching requirements, offline
+imports, and what gets exported.
 
 ![Kitchen Home with the recently aired, recently added, and unwatched shelves](plugin.video.kitchenindex/resources/screenshots/kitchen-home.png)
 
@@ -45,28 +80,21 @@ check that the episodes are in Kodi’s TV library and their shows have the
 - **More → Search options** supports filters for fields, watched status,
   air dates, and season or episode number. Try `S00` for specials or `S02E05`
   for a specific episode.
-- **More → Add index term** saves a local term and optional synonyms. From a
-  Food or Cooking show’s context menu, **Edit Kitchen Index matches** lets you
-  adjust or lock tags for individual episodes.
 
 Kitchen Index opens a saved index while it checks for library changes. Use
 **Refresh Food index** after changing titles or plots when the episode count
 has stayed the same.
 
-## Privacy and optional imports
+## Privacy
 
 Kitchen Index reads Kodi’s local library through Kodi’s JSON-RPC interface and
 saves its index, settings, packs and edits in its own add-on profile. Browsing,
 indexing, and imports leave library metadata unchanged. Kodi records watched
 state as usual when you play an episode.
 
-The built-in vocabulary contains 843 terms and 298 aliases. No seed is
-required or included. **More → Index files and packs** offers separate,
-explicit imports for local Food seed files, shareable vocabulary and personal
-episode links. Keep personal link files private. Use **Food pack downloads
-and updates** to browse packs for matching Food shows and download one,
-several, or all on demand. Automatic updates are off by default.
-See the [pack guide](docs/shareable-packs.md).
+Browsing the hosted catalog contacts GitHub, and downloading a pack
+requests its public file. Your library is matched on your device and is
+not uploaded. Keep legacy personal episode-link files private.
 
 ## Build and test
 
