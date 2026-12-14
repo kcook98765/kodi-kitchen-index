@@ -1,0 +1,17 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Kitchen Index\n"
+"Language: en_GB\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "#30000"
+msgid "Edit Kitchen Index matches"
+msgstr ""
+
+msgctxt "#30001"
+msgid "Browsing"
+msgstr ""
+
+msgctxt "#30002"
+msgid "Show terms without matches"
+msgstr ""

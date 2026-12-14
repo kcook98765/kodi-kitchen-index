@@ -56,6 +56,19 @@ class Dictionary:
                     node = node.setdefault(token, {})
                 node.setdefault(None, set()).add(label)
 
+    def canonical(self, raw):
+        """Resolve a unique full alias, without expanding a substring."""
+        key = words(raw)
+        if not key:
+            return None
+        node = self.trie
+        for token in key:
+            if token not in node:
+                return None
+            node = node[token]
+        labels = node.get(None, ())
+        return next(iter(labels)) if len(labels) == 1 else None
+
     def find(self, *fields):
         found = set()
         for field in fields:
@@ -68,6 +81,38 @@ class Dictionary:
                         break
                     found.update(node.get(None, ()))
         return found
+
+
+def batch_details(execute, calls):
+    """Map a bounded Kodi batch by unique request ID, ignoring bad individual replies."""
+    prepared = [
+        {"jsonrpc": "2.0", "id": i, "method": method, "params": params}
+        for i, (method, params) in enumerate(calls, 1)
+    ]
+    if not prepared:
+        return []
+    if len(prepared) > 80:
+        raise LibraryError("Too many episode detail requests")
+    try:
+        values = json.loads(execute(json.dumps(prepared)))
+    except (ValueError, TypeError):
+        return [None] * len(prepared)
+    replies = [None] * len(prepared)
+    seen = set()
+    if isinstance(values, list):
+        for value in values:
+            if not isinstance(value, dict):
+                continue
+            rid = value.get("id")
+            if type(rid) is not int or not 1 <= rid <= len(prepared):
+                continue
+            result = value.get("result")
+            if rid not in seen and value.get("jsonrpc") == "2.0" and not value.get("error") and isinstance(result, dict):
+                replies[rid - 1] = result
+            else:
+                replies[rid - 1] = None
+            seen.add(rid)
+    return replies
 
 
 def page_rows(call, method, key, ceiling, **params):
@@ -125,10 +170,10 @@ def scan(call, dictionary, cancelled=lambda: False):
     return {term: sorted(ids) for term, ids in index.items()}
 
 
-def group_terms(index):
+def group_terms(index, show_empty=False):
     groups = defaultdict(list)
     for term in sorted(index, key=str.casefold):
-        if index[term]:
+        if index[term] or show_empty:
             letter = words(term)[0][0].upper()
             groups[letter].append(term)
     return dict(sorted(groups.items()))

@@ -1,0 +1,224 @@
+{
+  "small": {
+    "baseline": {
+      "episodes_total": 2500,
+      "episodes_food": 2000,
+      "matching_terms": 33,
+      "lemon_matches": 350,
+      "index_bytes": 27621,
+      "cold_scan": {
+        "wall_ms": 532,
+        "cpu_ms": 860,
+        "rss_before_kib": 251028,
+        "rss_after_kib": 271072,
+        "peak_rss_kib": 272164
+      },
+      "warm_index": {
+        "wall_ms": 140,
+        "cpu_ms": 140,
+        "rss_before_kib": 271072,
+        "rss_after_kib": 271584,
+        "peak_rss_kib": 272636
+      },
+      "first_80_results": {
+        "wall_ms": 7576,
+        "cpu_ms": 530,
+        "rss_before_kib": 271584,
+        "rss_after_kib": 272804,
+        "peak_rss_kib": 272808
+      }
+    },
+    "optimized": {
+      "episodes_total": 2500,
+      "episodes_food": 2000,
+      "matching_terms": 33,
+      "lemon_matches": 350,
+      "index_bytes": 27621,
+      "cold_scan": {
+        "wall_ms": 826,
+        "cpu_ms": 1560,
+        "rss_before_kib": 244800,
+        "rss_after_kib": 272216,
+        "peak_rss_kib": 272476
+      },
+      "warm_index": {
+        "wall_ms": 167,
+        "cpu_ms": 170,
+        "rss_before_kib": 272216,
+        "rss_after_kib": 272344,
+        "peak_rss_kib": 272768
+      },
+      "first_80_results": {
+        "wall_ms": 222,
+        "cpu_ms": 230,
+        "rss_before_kib": 272344,
+        "rss_after_kib": 273420,
+        "peak_rss_kib": 273420
+      }
+    }
+  },
+  "medium": {
+    "baseline": {
+      "episodes_total": 25000,
+      "episodes_food": 20000,
+      "matching_terms": 33,
+      "lemon_matches": 3546,
+      "index_bytes": 333522,
+      "cold_scan": {
+        "wall_ms": 1761,
+        "cpu_ms": 2320,
+        "rss_before_kib": 278464,
+        "rss_after_kib": 301676,
+        "peak_rss_kib": 314276
+      },
+      "warm_index": {
+        "wall_ms": 129,
+        "cpu_ms": 130,
+        "rss_before_kib": 301676,
+        "rss_after_kib": 302992,
+        "peak_rss_kib": 303112
+      },
+      "first_80_results": {
+        "wall_ms": 6965,
+        "cpu_ms": 510,
+        "rss_before_kib": 302992,
+        "rss_after_kib": 304552,
+        "peak_rss_kib": 304552
+      }
+    },
+    "optimized": {
+      "episodes_total": 25000,
+      "episodes_food": 20000,
+      "matching_terms": 33,
+      "lemon_matches": 3546,
+      "index_bytes": 333522,
+      "cold_scan": {
+        "wall_ms": 1766,
+        "cpu_ms": 2360,
+        "rss_before_kib": 268244,
+        "rss_after_kib": 310804,
+        "peak_rss_kib": 311360
+      },
+      "warm_index": {
+        "wall_ms": 130,
+        "cpu_ms": 130,
+        "rss_before_kib": 310804,
+        "rss_after_kib": 311720,
+        "peak_rss_kib": 311748
+      },
+      "first_80_results": {
+        "wall_ms": 225,
+        "cpu_ms": 230,
+        "rss_before_kib": 311720,
+        "rss_after_kib": 312260,
+        "peak_rss_kib": 312260
+      }
+    }
+  },
+  "large": {
+    "baseline": {
+      "episodes_total": 60000,
+      "episodes_food": 50000,
+      "matching_terms": 33,
+      "lemon_matches": 8987,
+      "index_bytes": 883242,
+      "cold_scan": {
+        "wall_ms": 3441,
+        "cpu_ms": 4020,
+        "rss_before_kib": 279648,
+        "rss_after_kib": 305392,
+        "peak_rss_kib": 336976
+      },
+      "warm_index": {
+        "wall_ms": 145,
+        "cpu_ms": 150,
+        "rss_before_kib": 305392,
+        "rss_after_kib": 306408,
+        "peak_rss_kib": 311932
+      },
+      "first_80_results": {
+        "wall_ms": 7901,
+        "cpu_ms": 620,
+        "rss_before_kib": 306408,
+        "rss_after_kib": 308296,
+        "peak_rss_kib": 312148
+      }
+    },
+    "optimized": {
+      "episodes_total": 60000,
+      "episodes_food": 50000,
+      "matching_terms": 33,
+      "lemon_matches": 8987,
+      "index_bytes": 883242,
+      "cold_scan": {
+        "wall_ms": 3443,
+        "cpu_ms": 4000,
+        "rss_before_kib": 298072,
+        "rss_after_kib": 309592,
+        "peak_rss_kib": 337044
+      },
+      "warm_index": {
+        "wall_ms": 146,
+        "cpu_ms": 150,
+        "rss_before_kib": 309592,
+        "rss_after_kib": 310584,
+        "peak_rss_kib": 315464
+      },
+      "first_80_results": {
+        "wall_ms": 242,
+        "cpu_ms": 250,
+        "rss_before_kib": 310584,
+        "rss_after_kib": 312076,
+        "peak_rss_kib": 315736
+      }
+    }
+  },
+  "standalone_matcher": [
+    {
+      "synthetic_terms": 25000,
+      "synthetic_episodes": 50000,
+      "trie_load_ms": 109,
+      "scan_and_save_ms": 1306,
+      "total_cpu_ms": 1415,
+      "peak_process_rss_kib": 52972,
+      "index_bytes": 1063997
+    },
+    {
+      "synthetic_terms": 50000,
+      "synthetic_episodes": 50000,
+      "trie_load_ms": 146,
+      "scan_and_save_ms": 1148,
+      "total_cpu_ms": 1294,
+      "peak_process_rss_kib": 86084,
+      "index_bytes": 1838997
+    }
+  ],
+  "large_final_features_retest": {
+    "episodes_total": 60000,
+    "episodes_food": 50000,
+    "matching_terms": 33,
+    "lemon_matches": 8987,
+    "index_bytes": 883242,
+    "cold_scan": {
+      "wall_ms": 3499,
+      "cpu_ms": 4050,
+      "rss_before_kib": 298080,
+      "rss_after_kib": 312256,
+      "peak_rss_kib": 339312
+    },
+    "warm_index": {
+      "wall_ms": 185,
+      "cpu_ms": 190,
+      "rss_before_kib": 312256,
+      "rss_after_kib": 313400,
+      "peak_rss_kib": 320084
+    },
+    "first_80_results": {
+      "wall_ms": 278,
+      "cpu_ms": 280,
+      "rss_before_kib": 313400,
+      "rss_after_kib": 317304,
+      "peak_rss_kib": 319208
+    }
+  }
+}

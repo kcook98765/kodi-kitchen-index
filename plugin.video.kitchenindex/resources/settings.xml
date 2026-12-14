@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<settings version="1">
+  <section id="plugin.video.kitchenindex">
+    <category id="browsing" label="30001">
+      <group id="1">
+        <setting id="show_terms_without_matches" type="boolean" label="30002">
+          <level>0</level>
+          <default>false</default>
+          <control type="toggle" />
+        </setting>
+      </group>
+    </category>
+  </section>
+</settings>

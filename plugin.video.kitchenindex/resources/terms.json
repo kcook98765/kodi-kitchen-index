@@ -1,25 +1,979 @@
 {
-  "Allspice": [], "Almond": ["almonds"], "Apple": ["apples"],
-  "Apple pie": ["apple pies"], "Apricot": ["apricots"], "Artichoke": ["artichokes"],
-  "Avocado": ["avocados"], "Basil": [], "Black bean": ["black beans"],
-  "Blueberry": ["blueberries"], "Bread pudding": [], "Broccoli": [],
-  "Butternut squash": [], "Cabbage": [], "Carrot": ["carrots"], "Cauliflower": [],
-  "Chicken": ["chickens"], "Chicken pot pie": ["chicken pot pies"],
-  "Chickpea": ["chickpeas", "garbanzo bean", "garbanzo beans"],
-  "Chili": ["chilli", "chilies", "chillies"], "Chocolate": [],
-  "Cilantro": ["coriander leaf", "coriander leaves"], "Cinnamon": [],
-  "Coconut": ["coconuts"], "Corn": ["sweetcorn", "sweet corn"], "Couscous": [],
-  "Cucumber": ["cucumbers"], "Cumin": [], "Dill": [], "Eggplant": ["aubergine", "aubergines", "eggplants"],
-  "Fennel": [], "Garlic": [], "Ginger": [], "Gnocchi": [], "Ham": [],
-  "Hummus": ["houmous"], "Lamb": [], "Lemon": ["lemons"], "Lentil": ["lentils"],
-  "Lime": ["limes"], "Macaroni and cheese": ["mac and cheese", "macaroni & cheese", "mac & cheese"],
-  "Mango": ["mangoes", "mangos"], "Mint": [], "Mushroom": ["mushrooms"],
-  "Mustard": [], "Oat": ["oats"], "Olive": ["olives"], "Onion": ["onions"],
-  "Oregano": [], "Paprika": [], "Parsley": [], "Pea": ["peas"],
-  "Peach": ["peaches"], "Pear": ["pears"], "Pesto": [], "Pineapple": ["pineapples"],
-  "Potato": ["potatoes"], "Pumpkin": ["pumpkins"], "Quinoa": [], "Ratatouille": [],
-  "Rice": [], "Risotto": [], "Rosemary": [], "Saffron": [], "Salmon": [],
-  "Sesame": [], "Spinach": [], "Strawberry": ["strawberries"], "Sweet potato": ["sweet potatoes"],
-  "Tahini": [], "Thyme": [], "Tofu": [], "Tomato": ["tomatoes"],
-  "Turmeric": [], "Vanilla": [], "Walnut": ["walnuts"], "Zucchini": ["courgette", "courgettes"]
+  "Acorn squash": [],
+  "Aglio e olio": [
+    "spaghetti aglio e olio"
+  ],
+  "Al pastor": [],
+  "Allspice": [],
+  "Almond": [
+    "almonds"
+  ],
+  "Almond flour": [],
+  "Aloo gobi": [],
+  "Ancho chile": [
+    "ancho chiles"
+  ],
+  "Anchovy": [
+    "anchovies"
+  ],
+  "Anise seed": [
+    "anise seeds"
+  ],
+  "Anzac biscuits": [],
+  "Apple": [
+    "apples"
+  ],
+  "Apple cider vinegar": [],
+  "Apple pie": [
+    "apple pies"
+  ],
+  "Apricot": [
+    "apricots"
+  ],
+  "Arancini": [],
+  "Arborio rice": [],
+  "Arrowroot powder": [],
+  "Artichoke": [
+    "artichokes"
+  ],
+  "Asafoetida": [
+    "asafetida"
+  ],
+  "Asian pear": [
+    "Asian pears"
+  ],
+  "Avgolemono soup": [
+    "avgolemono"
+  ],
+  "Avocado": [
+    "avocados"
+  ],
+  "Baba ganoush": [
+    "baba ghanoush"
+  ],
+  "Baby bok choy": [],
+  "Baked Alaska": [],
+  "Baklava": [],
+  "Balsamic vinegar": [],
+  "Banana bread": [],
+  "Banoffee pie": [],
+  "Barley": [],
+  "Basil": [],
+  "Bay leaf": [
+    "bay leaves"
+  ],
+  "Beef bourguignon": [
+    "boeuf bourguignon"
+  ],
+  "Beef brisket": [],
+  "Beef short ribs": [],
+  "Beef stroganoff": [],
+  "Beef Wellington": [],
+  "Beetroot": [
+    "beet root"
+  ],
+  "Belgian endive": [],
+  "Bell pepper": [
+    "bell peppers",
+    "sweet peppers"
+  ],
+  "Birria": [],
+  "Biryani": [
+    "biriyani"
+  ],
+  "Black bean": [
+    "black beans"
+  ],
+  "Black bean soup": [],
+  "Black cardamom": [],
+  "Black cod": [
+    "sablefish"
+  ],
+  "Black forest cake": [],
+  "Black pepper": [],
+  "Black radish": [],
+  "Black sesame": [],
+  "Blondies": [],
+  "Blood orange": [
+    "blood oranges"
+  ],
+  "Blue cheese": [
+    "bleu cheese"
+  ],
+  "Blueberry": [
+    "blueberries"
+  ],
+  "Bok choy": [
+    "pak choi"
+  ],
+  "Borscht": [
+    "borsch"
+  ],
+  "Bouillabaisse": [],
+  "Braised short ribs": [],
+  "Bread pudding": [],
+  "Breakfast burrito": [
+    "breakfast burritos"
+  ],
+  "Brioche": [],
+  "Broccoli": [],
+  "Brussels sprout": [
+    "Brussels sprouts"
+  ],
+  "Buckwheat": [],
+  "Buffalo wings": [],
+  "Bulgur": [
+    "bulghur"
+  ],
+  "Burrata": [],
+  "Butter chicken": [
+    "murgh makhani"
+  ],
+  "Buttermilk": [],
+  "Butternut squash": [],
+  "Cabbage": [],
+  "Cabbage rolls": [],
+  "Caesar salad": [],
+  "Cajun jambalaya": [
+    "jambalaya"
+  ],
+  "California roll": [
+    "California rolls"
+  ],
+  "Camembert": [],
+  "Canned tuna": [],
+  "Cannelloni": [],
+  "Cantaloupe": [
+    "cantaloupes"
+  ],
+  "Caprese salad": [],
+  "Caraway seed": [
+    "caraway seeds"
+  ],
+  "Carbonara": [
+    "spaghetti carbonara"
+  ],
+  "Cardamom": [],
+  "Carrot": [
+    "carrots"
+  ],
+  "Carrot cake": [],
+  "Cassoulet": [],
+  "Cauliflower": [],
+  "Celeriac": [
+    "celery root"
+  ],
+  "Celery": [],
+  "Ceviche": [],
+  "Chana masala": [
+    "chole masala"
+  ],
+  "Chayote": [
+    "chayotes"
+  ],
+  "Cheddar": [],
+  "Cheese fondue": [],
+  "Cheese soufflé": [
+    "cheese souffle"
+  ],
+  "Cheesecake": [],
+  "Chia seed": [
+    "chia seeds"
+  ],
+  "Chicken": [
+    "chickens"
+  ],
+  "Chicken adobo": [],
+  "Chicken and dumplings": [],
+  "Chicken breast": [
+    "chicken breasts"
+  ],
+  "Chicken cacciatore": [],
+  "Chicken enchiladas": [],
+  "Chicken fajitas": [],
+  "Chicken Katsu": [],
+  "Chicken Marsala": [],
+  "Chicken noodle soup": [],
+  "Chicken Parmesan": [
+    "chicken parmigiana"
+  ],
+  "Chicken piccata": [],
+  "Chicken pot pie": [
+    "chicken pot pies"
+  ],
+  "Chicken rice soup": [],
+  "Chicken satay": [],
+  "Chicken shawarma": [],
+  "Chicken thigh": [
+    "chicken thighs"
+  ],
+  "Chicken tikka masala": [],
+  "Chicken tortilla soup": [],
+  "Chickpea": [
+    "chickpeas",
+    "garbanzo bean",
+    "garbanzo beans"
+  ],
+  "Chiles rellenos": [
+    "chile relleno"
+  ],
+  "Chili": [
+    "chilli",
+    "chilies",
+    "chillies"
+  ],
+  "Chimichurri": [],
+  "Chinese cabbage": [
+    "napa cabbage"
+  ],
+  "Chipotle": [
+    "chipotles"
+  ],
+  "Chocolate": [],
+  "Chocolate chip cookies": [
+    "chocolate chip cookie"
+  ],
+  "Chocolate mousse": [],
+  "Chopped salad": [],
+  "Chow mein": [],
+  "Churro": [
+    "churros"
+  ],
+  "Ciabatta": [],
+  "Cilantro": [
+    "coriander leaf",
+    "coriander leaves"
+  ],
+  "Cinnamon": [],
+  "Cinnamon stick": [
+    "cinnamon sticks"
+  ],
+  "Cioppino": [],
+  "Clam": [
+    "clams"
+  ],
+  "Clam chowder": [],
+  "Clotted cream": [],
+  "Cobb salad": [],
+  "Cocoa powder": [],
+  "Coconut": [
+    "coconuts"
+  ],
+  "Coconut cream": [],
+  "Coconut curry": [],
+  "Coconut macaroons": [],
+  "Coconut milk": [],
+  "Coconut oil": [],
+  "Coleslaw": [
+    "cole slaw"
+  ],
+  "Collard greens": [],
+  "Congee": [
+    "rice porridge"
+  ],
+  "Coq au vin": [],
+  "Coriander seed": [
+    "coriander seeds"
+  ],
+  "Corn": [
+    "sweetcorn",
+    "sweet corn"
+  ],
+  "Corn chowder": [],
+  "Corn flour": [],
+  "Cornbread": [
+    "corn bread"
+  ],
+  "Cornmeal": [],
+  "Cornstarch": [],
+  "Cotija": [],
+  "Cottage pie": [],
+  "Couscous": [],
+  "Crab cakes": [
+    "crab cake"
+  ],
+  "Crabmeat": [
+    "crab meat"
+  ],
+  "Cranberry": [
+    "cranberries"
+  ],
+  "Cream cheese": [],
+  "Croque monsieur": [],
+  "Crème brûlée": [
+    "creme brulee"
+  ],
+  "Crème fraîche": [
+    "creme fraiche"
+  ],
+  "Cuban sandwich": [
+    "Cubano sandwich"
+  ],
+  "Cucumber": [
+    "cucumbers"
+  ],
+  "Cumin": [],
+  "Daikon": [
+    "daikon radish"
+  ],
+  "Dan dan noodles": [],
+  "Delicata squash": [],
+  "Deviled eggs": [
+    "devilled eggs"
+  ],
+  "Dill": [],
+  "Dim sum": [],
+  "Dragon fruit": [
+    "pitaya"
+  ],
+  "Duck breast": [],
+  "Dulce de leche": [],
+  "Dungeness crab": [],
+  "Dutch baby pancake": [
+    "Dutch baby pancakes"
+  ],
+  "Edamame": [],
+  "Egg fried rice": [],
+  "Egg salad": [],
+  "Egg whites": [],
+  "Egg yolk": [
+    "egg yolks"
+  ],
+  "Eggplant": [
+    "aubergine",
+    "aubergines",
+    "eggplants"
+  ],
+  "Eggplant Parmesan": [
+    "eggplant parmigiana"
+  ],
+  "Eggs Benedict": [],
+  "English cucumber": [],
+  "Eton mess": [],
+  "Falafel": [],
+  "Fava bean": [
+    "fava beans",
+    "broad beans"
+  ],
+  "Fennel": [],
+  "Fenugreek": [],
+  "Feta": [],
+  "Fine sea salt": [],
+  "Fingerling potatoes": [],
+  "Fish and chips": [],
+  "Fish sauce": [],
+  "Fish tacos": [
+    "fish taco"
+  ],
+  "Flan": [],
+  "Flatbread": [],
+  "Flaxseed": [
+    "flaxseeds",
+    "linseed"
+  ],
+  "Focaccia": [],
+  "Fontina": [],
+  "French onion soup": [],
+  "French toast": [],
+  "Fresh mozzarella": [],
+  "Fresno chile": [
+    "Fresno chiles"
+  ],
+  "Fried green tomatoes": [],
+  "Fried rice": [],
+  "Frittata": [],
+  "Fruit tart": [
+    "fruit tarts"
+  ],
+  "Garam masala": [],
+  "Garlic": [],
+  "Garlic scapes": [],
+  "Gazpacho": [],
+  "General Tso's chicken": [],
+  "German potato salad": [],
+  "Ghee": [],
+  "Ginger": [],
+  "Gingerbread cookies": [],
+  "Gnocchi": [],
+  "Goat cheese": [
+    "chèvre"
+  ],
+  "Gochugaru": [],
+  "Gochujang": [],
+  "Golden beet": [
+    "golden beets"
+  ],
+  "Gooseberry": [
+    "gooseberries"
+  ],
+  "Gouda": [],
+  "Goulash": [],
+  "Grapefruit": [],
+  "Gratin dauphinois": [
+    "potatoes dauphinoise"
+  ],
+  "Greek salad": [],
+  "Green bean casserole": [],
+  "Green beans": [
+    "string beans"
+  ],
+  "Green onion": [
+    "green onions",
+    "scallion",
+    "scallions"
+  ],
+  "Grilled cheese sandwich": [
+    "grilled cheese sandwiches"
+  ],
+  "Grilled salmon": [],
+  "Ground cloves": [],
+  "Gruyère": [
+    "gruyere"
+  ],
+  "Guacamole": [],
+  "Guava": [
+    "guavas"
+  ],
+  "Gyoza": [],
+  "Habanero": [
+    "habaneros"
+  ],
+  "Haddock": [],
+  "Hainanese chicken rice": [],
+  "Halibut": [],
+  "Halloumi": [],
+  "Ham": [],
+  "Harissa": [],
+  "Hash browns": [],
+  "Heavy cream": [
+    "double cream"
+  ],
+  "Heirloom tomato": [
+    "heirloom tomatoes"
+  ],
+  "Herbes de Provence": [],
+  "Honeydew melon": [],
+  "Hoppin' John": [],
+  "Hot and sour soup": [],
+  "Huevos rancheros": [],
+  "Hummus": [
+    "houmous"
+  ],
+  "Israeli salad": [
+    "chopped Israeli salad"
+  ],
+  "Italian sausage": [],
+  "Jackfruit": [],
+  "Jalapeño": [
+    "jalapeños"
+  ],
+  "Jamaican jerk chicken": [
+    "jerk chicken"
+  ],
+  "Japanese curry": [],
+  "Japchae": [],
+  "Jasmine rice": [],
+  "Jicama": [],
+  "Jollof rice": [],
+  "Jumbo shrimp": [],
+  "Juniper berry": [
+    "juniper berries"
+  ],
+  "Kaffir lime leaves": [
+    "makrut lime leaves"
+  ],
+  "Kale": [],
+  "Key lime": [
+    "key limes"
+  ],
+  "Kiwi fruit": [
+    "kiwifruit"
+  ],
+  "Kosher salt": [],
+  "Kumquat": [
+    "kumquats"
+  ],
+  "Kung pao chicken": [],
+  "Laksa": [],
+  "Lamb": [],
+  "Lamb kofta": [],
+  "Lamb shoulder": [],
+  "Lasagna": [
+    "lasagne"
+  ],
+  "Lean ground beef": [],
+  "Leek": [
+    "leeks"
+  ],
+  "Lemon": [
+    "lemons"
+  ],
+  "Lemon bars": [
+    "lemon squares"
+  ],
+  "Lemon chicken": [],
+  "Lemon curd": [],
+  "Lemon meringue pie": [],
+  "Lemon zest": [],
+  "Lemongrass": [],
+  "Lentil": [
+    "lentils"
+  ],
+  "Lentil soup": [],
+  "Lima beans": [
+    "butter beans"
+  ],
+  "Lime": [
+    "limes"
+  ],
+  "Linguine alle vongole": [
+    "linguine with clams"
+  ],
+  "Liquid smoke": [],
+  "Lo mein": [],
+  "Lobster bisque": [],
+  "Lobster roll": [
+    "lobster rolls"
+  ],
+  "Lobster tails": [],
+  "Lotus root": [],
+  "Lychee": [
+    "lychees"
+  ],
+  "Macaroni and cheese": [
+    "mac and cheese",
+    "macaroni & cheese",
+    "mac & cheese"
+  ],
+  "Mafe": [
+    "groundnut stew"
+  ],
+  "Make-ahead breakfast casserole": [],
+  "Manchego": [],
+  "Mandarin orange": [
+    "mandarin oranges"
+  ],
+  "Mango": [
+    "mangoes",
+    "mangos"
+  ],
+  "Mango sticky rice": [],
+  "Maple syrup": [],
+  "Mapo tofu": [],
+  "Marjoram": [],
+  "Mascarpone": [],
+  "Matzo ball soup": [
+    "matzah ball soup"
+  ],
+  "Meat loaf": [
+    "meatloaf"
+  ],
+  "Medjool date": [
+    "Medjool dates"
+  ],
+  "Meringue cookies": [],
+  "Meyer lemon": [
+    "Meyer lemons"
+  ],
+  "Minestrone": [],
+  "Mint": [],
+  "Mirin": [],
+  "Miso paste": [],
+  "Miso soup": [],
+  "Molasses": [],
+  "Mole poblano": [],
+  "Molten chocolate cake": [
+    "chocolate lava cake"
+  ],
+  "Monterey Jack": [],
+  "Moussaka": [],
+  "Mozzarella": [],
+  "MSG": [
+    "monosodium glutamate"
+  ],
+  "Mung bean": [
+    "mung beans"
+  ],
+  "Mushroom": [
+    "mushrooms"
+  ],
+  "Mushroom risotto": [],
+  "Mussels": [],
+  "Mustard": [],
+  "Mustard greens": [],
+  "Naan bread": [],
+  "Nashville hot chicken": [],
+  "New England clam chowder": [],
+  "Niçoise salad": [
+    "nicoise salad"
+  ],
+  "Noodle soup": [],
+  "Nutritional yeast": [],
+  "Oat": [
+    "oats"
+  ],
+  "Oat flour": [],
+  "Oatmeal cookies": [],
+  "Okonomiyaki": [],
+  "Okra": [],
+  "Old Bay seasoning": [],
+  "Olive": [
+    "olives"
+  ],
+  "One-pot pasta": [],
+  "Onion": [
+    "onions"
+  ],
+  "Onion rings": [],
+  "Orange chicken": [],
+  "Orange zest": [],
+  "Oregano": [],
+  "Osso buco": [
+    "ossobuco"
+  ],
+  "Overnight oats": [],
+  "Oxtail": [],
+  "Oyster mushroom": [
+    "oyster mushrooms"
+  ],
+  "Oyster sauce": [],
+  "Pad see ew": [],
+  "Pad Thai": [],
+  "Paella": [],
+  "Palak paneer": [],
+  "Palmier": [
+    "palmiers"
+  ],
+  "Pancakes": [],
+  "Pancetta": [],
+  "Paneer": [],
+  "Panko": [
+    "panko breadcrumbs"
+  ],
+  "Panna cotta": [],
+  "Papaya salad": [
+    "som tam"
+  ],
+  "Paprika": [],
+  "Parmesan": [
+    "Parmigiano Reggiano"
+  ],
+  "Parsley": [],
+  "Parsnip": [
+    "parsnips"
+  ],
+  "Passion fruit": [],
+  "Pasta e fagioli": [],
+  "Pasta primavera": [],
+  "Pea": [
+    "peas"
+  ],
+  "Peach": [
+    "peaches"
+  ],
+  "Peach cobbler": [],
+  "Pear": [
+    "pears"
+  ],
+  "Pearl barley": [],
+  "Pecan pie": [],
+  "Pecorino Romano": [],
+  "Pepper steak": [],
+  "Peri-peri chicken": [
+    "piri piri chicken"
+  ],
+  "Persimmon": [
+    "persimmons"
+  ],
+  "Pesto": [],
+  "Pho": [],
+  "Pickling cucumber": [
+    "pickling cucumbers"
+  ],
+  "Picnic potato salad": [],
+  "Pierogi": [
+    "perogies"
+  ],
+  "Pine nuts": [],
+  "Pineapple": [
+    "pineapples"
+  ],
+  "Pineapple upside-down cake": [],
+  "Pink peppercorns": [],
+  "Pita bread": [],
+  "Pizza margherita": [
+    "margherita pizza"
+  ],
+  "Poblano": [
+    "poblanos"
+  ],
+  "Polenta": [],
+  "Pomegranate": [
+    "pomegranates"
+  ],
+  "Popovers": [],
+  "Poppy seeds": [],
+  "Porcini": [],
+  "Pork belly": [],
+  "Pork carnitas": [
+    "carnitas"
+  ],
+  "Pork schnitzel": [],
+  "Pork shoulder": [],
+  "Pork tenderloin": [],
+  "Portobello": [
+    "portobellos",
+    "portabella"
+  ],
+  "Portuguese paprika": [],
+  "Potato": [
+    "potatoes"
+  ],
+  "Potato gratin": [],
+  "Potato latkes": [
+    "latkes"
+  ],
+  "Potato salad": [],
+  "Potato starch": [],
+  "Potstickers": [
+    "pot stickers"
+  ],
+  "Poutine": [],
+  "Pozole": [],
+  "Prime rib roast": [],
+  "Prosciutto": [],
+  "Pumpkin": [
+    "pumpkins"
+  ],
+  "Pumpkin bread": [],
+  "Pumpkin pie": [],
+  "Quiche Lorraine": [],
+  "Quinoa": [],
+  "Radicchio": [],
+  "Radish": [
+    "radishes"
+  ],
+  "Rainbow chard": [],
+  "Ramen": [],
+  "Raspberry sorbet": [],
+  "Ratatouille": [],
+  "Red beans and rice": [],
+  "Red cabbage": [],
+  "Red onion": [
+    "red onions"
+  ],
+  "Red pepper flakes": [
+    "crushed red pepper"
+  ],
+  "Red velvet cake": [],
+  "Refried beans": [],
+  "Rendang": [
+    "beef rendang"
+  ],
+  "Rhubarb": [],
+  "Rice": [],
+  "Rice flour": [],
+  "Rice pudding": [],
+  "Rice vinegar": [],
+  "Ricotta": [],
+  "Ricotta gnocchi": [],
+  "Risotto": [],
+  "Roast chicken": [],
+  "Roasted Brussels sprouts": [],
+  "Rockfish": [],
+  "Romaine lettuce": [
+    "cos lettuce"
+  ],
+  "Ropa vieja": [],
+  "Rose water": [],
+  "Rosemary": [],
+  "Rosemary focaccia": [],
+  "Rugelach": [],
+  "Rutabaga": [
+    "swede"
+  ],
+  "Safflower oil": [],
+  "Saffron": [],
+  "Saffron rice": [],
+  "Salisbury steak": [],
+  "Salmon": [],
+  "Salsa verde": [],
+  "Sambal oelek": [],
+  "Samosa": [
+    "samosas"
+  ],
+  "Sardines": [],
+  "Sausage rolls": [],
+  "Savoy cabbage": [],
+  "Scallion pancakes": [],
+  "Scalloped potatoes": [],
+  "Scallops": [],
+  "Sea bass": [],
+  "Seafood gumbo": [],
+  "Seitan": [],
+  "Serrano chile": [
+    "serrano chiles"
+  ],
+  "Sesame": [],
+  "Sesame oil": [],
+  "Shakshuka": [],
+  "Shallot": [
+    "shallots"
+  ],
+  "Shepherd's pie": [
+    "shepherds pie"
+  ],
+  "Sherry vinegar": [],
+  "Shiitake": [
+    "shiitakes"
+  ],
+  "Shishito pepper": [
+    "shishito peppers"
+  ],
+  "Shrimp and grits": [],
+  "Shrimp scampi": [],
+  "Sichuan peppercorns": [
+    "Szechuan peppercorns"
+  ],
+  "Sloppy Joes": [
+    "sloppy joe"
+  ],
+  "Smoked paprika": [
+    "pimentón"
+  ],
+  "Smoked salmon": [],
+  "Snap peas": [
+    "sugar snap peas"
+  ],
+  "Snow peas": [],
+  "Soba noodles": [],
+  "Sour cream": [],
+  "Sourdough bread": [],
+  "Soy sauce": [],
+  "Spaghetti and meatballs": [],
+  "Spaghetti squash": [],
+  "Spanakopita": [],
+  "Spinach": [],
+  "Spinach artichoke dip": [],
+  "Split pea soup": [],
+  "Spring rolls": [
+    "spring roll"
+  ],
+  "Star anise": [],
+  "Steak Diane": [],
+  "Steak frites": [],
+  "Sticky toffee pudding": [],
+  "Strawberry": [
+    "strawberries"
+  ],
+  "Strawberry shortcake": [],
+  "Streaky bacon": [],
+  "Stuffed bell peppers": [
+    "stuffed peppers"
+  ],
+  "Stuffed cabbage": [],
+  "Sumac": [],
+  "Summer squash": [],
+  "Swedish meatballs": [],
+  "Sweet potato": [
+    "sweet potatoes"
+  ],
+  "Sweet potato casserole": [],
+  "Sweet potato pie": [],
+  "Sweet rice flour": [
+    "glutinous rice flour"
+  ],
+  "Swiss chard": [
+    "silverbeet"
+  ],
+  "Swordfish": [],
+  "Tabbouleh": [
+    "tabouli"
+  ],
+  "Tahini": [],
+  "Tahini dressing": [],
+  "Tamale": [
+    "tamales"
+  ],
+  "Tamari": [],
+  "Tamarind": [],
+  "Tandoori chicken": [],
+  "Tapioca starch": [],
+  "Taro root": [],
+  "Tarragon": [],
+  "Tarte Tatin": [],
+  "Tempeh": [],
+  "Teriyaki chicken": [],
+  "Thai green curry": [],
+  "Thyme": [],
+  "Tikka masala": [],
+  "Tiramisu": [],
+  "Toasted sesame oil": [],
+  "Tofu": [],
+  "Tom kha gai": [],
+  "Tom yum soup": [
+    "tom yum"
+  ],
+  "Tomatillo": [
+    "tomatillos"
+  ],
+  "Tomato": [
+    "tomatoes"
+  ],
+  "Tomato paste": [],
+  "Tomato soup": [],
+  "Tonkatsu": [],
+  "Tres leches cake": [],
+  "Truffle oil": [],
+  "Tuna casserole": [],
+  "Tuna melt": [],
+  "Turkey breast": [],
+  "Turmeric": [],
+  "Turnip": [
+    "turnips"
+  ],
+  "Tzatziki": [],
+  "Upside-down cake": [],
+  "Vanilla": [],
+  "Vanilla bean": [
+    "vanilla pods"
+  ],
+  "Vanilla custard": [],
+  "Vegetable lasagna": [],
+  "Walnut": [
+    "walnuts"
+  ],
+  "Water chestnut": [
+    "water chestnuts"
+  ],
+  "Watercress": [],
+  "Watermelon": [],
+  "Watermelon salad": [],
+  "Wedges of potato": [
+    "potato wedges"
+  ],
+  "White asparagus": [],
+  "White pepper": [],
+  "White wine vinegar": [],
+  "Whitefish": [],
+  "Whole milk": [],
+  "Winter melon": [],
+  "Wonton soup": [],
+  "Worcestershire sauce": [],
+  "Xanthan gum": [],
+  "Yellow squash": [],
+  "Yorkshire pudding": [
+    "Yorkshire puddings"
+  ],
+  "Yucca root": [
+    "cassava root"
+  ],
+  "Za'atar": [
+    "zaatar"
+  ],
+  "Zucchini": [
+    "courgette",
+    "courgettes"
+  ],
+  "Zucchini bread": []
 }

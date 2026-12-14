@@ -44,6 +44,27 @@ or build one, record its provenance and license, and test it for false
 matches. The add-on indexes names and terms; it does not need to bundle
 recipe instructions or send library metadata to an external service.
 
+## Manual matches and empty terms
+
+On a **Food** show in Kodi's TV-show library, open its context menu and select
+**Edit Kitchen Index matches**. Choose an episode, then add a known or custom
+term, remove a match, replace or clear its automatic matches, or restore
+automatic matching. The edits persist across index refreshes, in Kitchen
+Index's own profile. The add-on rechecks the episode identity and show genre
+before saving; it does not edit Kodi library metadata or watched state.
+
+**Show terms without matches**, near the top of the index, includes
+dictionary terms with a count of 0 and adds their letters to the alphabet
+strip. The default is off. Turning it back off returns to a result-only index.
+
+The bundled vocabulary contains **583 curated terms and 206 aliases**. It
+contains no recipe instructions or automatically scraped text. The original
+additions are in `data/curated-expansion.txt`; run
+`python3 tools/update_dictionary.py` after adding terms. Generated test
+labels are never added to the bundled dictionary.
+
+[MS-A2 performance results and benchmark scope](docs/performance/README.md).
+
 ## Prototype checks
 
 Run the pure Python suite from the project root:
@@ -60,6 +81,7 @@ horizontal strip to L, then opened three results in Kodi's native episode
 view. Back restored focus to Lemon. Readback showed the same episode metadata
 and watched state before and after browsing.
 
-The prototype uses a small original dictionary. A broad, licensed vocabulary,
-first-scan timing on a representative library, incremental refresh, other
-skins and Kodi versions, and large-list navigation are not qualified yet.
+The native test verified a custom match survived refresh, the empty-terms
+toggle was off by default and could show zero-count terms, and plot and
+watched state stayed unchanged. A much broader sourced vocabulary,
+incremental refresh, Shield and other Kodi versions remain unqualified.

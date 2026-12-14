@@ -1,5 +1,6 @@
 """Kodi-facing routes. No network provider or Kodi library write routes."""
 import json
+import sqlite3
 from pathlib import Path
 import sys
 from urllib.parse import parse_qs, urlencode
@@ -10,7 +11,9 @@ import xbmcgui
 import xbmcplugin
 import xbmcvfs
 
-from kitchen import Dictionary, LibraryError, group_terms, identity, is_food, load_index, save_index, scan
+from kitchen import Dictionary, LibraryError, batch_details, group_terms, identity, is_food, load_index, save_index, scan
+
+from edits import edit_terms, fingerprint, overlay, read_edits
 
 NAME = "Kitchen Index"
 BASE = "plugin://plugin.video.kitchenindex/"
@@ -37,29 +40,47 @@ def url(view, **args):
 
 
 def item(handle, label, route, folder=True):
-    xbmcplugin.addDirectoryItem(handle, route, xbmcgui.ListItem(label=label), isFolder=folder)
+    xbmcplugin.addDirectoryItem(handle, route, xbmcgui.ListItem(label=label, offscreen=True), isFolder=folder)
 
 
-def episode_rows(handle, ids, term):
-    rows, checked_shows = [], {}
-    for eid in ids:
-        try:
-            row = rpc("VideoLibrary.GetEpisodeDetails", episodeid=eid,
-                      properties=EPISODE_PROPERTIES).get("episodedetails", {})
-            show = row.get("tvshowid")
-            if row.get("episodeid") != eid or not identity(show) or term not in DICT.find(row.get("title"), row.get("plot")):
-                continue
-            if show not in checked_shows:
-                details = rpc("VideoLibrary.GetTVShowDetails", tvshowid=show, properties=["genre"])
-                checked_shows[show] = is_food(details.get("tvshowdetails", {}))
-            if not checked_shows[show]:
-                continue
-        except (LibraryError, AttributeError):
+def displayed_index(profile, automatic, show_empty):
+    edits = read_edits(profile)
+    result = overlay(automatic or {}, edits)
+    if show_empty:
+        result = {**dict.fromkeys(DICT.terms, ()), **result}
+    return result, edits
+
+
+def episode_rows(handle, ids, term, edits):
+    rows, candidates = [], []
+    requests = [("VideoLibrary.GetEpisodeDetails", {"episodeid": eid, "properties": EPISODE_PROPERTIES})
+                for eid in ids]
+    for eid, result in zip(ids, batch_details(xbmc.executeJSONRPC, requests)):
+        row = (result or {}).get("episodedetails")
+        if not isinstance(row, dict) or row.get("episodeid") != eid:
             continue
+        current = edits.get(eid)
+        if current is not None and fingerprint(row) != current.key:
+            current = None
+        if identity(row.get("tvshowid")) and term in edit_terms(DICT.find(row.get("title"), row.get("plot")), current):
+            candidates.append(row)
+
+    show_ids = sorted({row["tvshowid"] for row in candidates})
+    requests = [("VideoLibrary.GetTVShowDetails", {"tvshowid": show, "properties": ["genre"]})
+                for show in show_ids]
+    allowed = set()
+    for show, result in zip(show_ids, batch_details(xbmc.executeJSONRPC, requests)):
+        details = (result or {}).get("tvshowdetails")
+        if isinstance(details, dict) and details.get("tvshowid") == show and is_food(details):
+            allowed.add(show)
+    for row in candidates:
+        if row["tvshowid"] not in allowed:
+            continue
+        eid = row["episodeid"]
         title, path = row.get("title"), row.get("file")
         if not isinstance(title, str) or not isinstance(path, str) or not path:
             continue
-        li = xbmcgui.ListItem(label=title, path=path)
+        li = xbmcgui.ListItem(label=title, path=path, offscreen=True)
         li.setProperty("IsPlayable", "true")
         meta = {"title": title, "mediatype": "episode", "dbid": eid}
         for source, key in (("showtitle", "tvshowtitle"), ("plot", "plot"), ("firstaired", "aired"),
@@ -85,35 +106,44 @@ def main(handle, query):
     args = parse_qs(query.lstrip("?"), max_num_fields=5)
     view = args.get("view", ["index"])[0]
     value = args.get("value", [""])[0]
-    profile = xbmcvfs.translatePath(xbmcaddon.Addon().getAddonInfo("profile"))
+    addon = xbmcaddon.Addon()
+    profile = xbmcvfs.translatePath(addon.getAddonInfo("profile"))
     path = Path(profile) / "index.json"
-    index = load_index(path, DICT)
+    automatic = load_index(path, DICT)
+    show_empty = addon.getSettingBool("show_terms_without_matches")
+    if view == "toggle":
+        show_empty = not show_empty
+        addon.setSettingBool("show_terms_without_matches", show_empty)
+        view = "index"
     xbmcplugin.setPluginCategory(handle, NAME)
     if view == "scan":
         monitor = xbmc.Monitor()
         try:
             result = scan(rpc, DICT, monitor.abortRequested)
             save_index(path, DICT, result)
-            index = result
+            automatic = result
         except (LibraryError, OSError, TypeError):
             xbmcgui.Dialog().notification(NAME, "Scan did not finish. Existing index kept.")
         view = "index"
+    index, edits = displayed_index(profile, automatic, show_empty)
     jump = view == "alphabet" and bool(index)
     if jump:
         view = "index"
     if view == "index":
         if index:
             item(handle, "Jump to letter", url("alphabet"))
-        for letter, terms in group_terms(index or {}).items():
-            item(handle, f"{letter}  ·  {len(terms)} terms", url("letter", value=letter))
-        item(handle, "Refresh Food index" if index is not None else "Scan Food episodes", url("scan"))
-        if index == {}:
+        item(handle, "Hide terms without matches" if show_empty else "Show terms without matches", url("toggle"))
+        for letter, terms in group_terms(index, show_empty).items():
+            label = f"{letter}  ·  {len(terms)} " + ("term" if len(terms)==1 else "terms")
+            item(handle, label, url("letter", value=letter))
+        item(handle, "Refresh Food index" if automatic is not None else "Scan Food episodes", url("scan"))
+        if automatic == {} and not index:
             xbmcgui.Dialog().notification(NAME, "No matches in your Food shows.")
     elif view == "letter":
-        terms = group_terms(index or {}).get(value, [])
+        terms = group_terms(index, show_empty).get(value, [])
         for term in terms:
             item(handle, f"{term}  ·  {len(index[term])}", url("term", value=term, page=0))
-    elif view == "term" and index is not None and value in index:
+    elif view == "term" and value in index:
         page = args.get("page", ["0"])[0]
         if not page.isascii() or not page.isdecimal() or len(page) > 4:
             raise LibraryError("Invalid page")
@@ -121,7 +151,9 @@ def main(handle, query):
         ids = index[value]
         xbmcplugin.setContent(handle, "episodes")
         xbmcplugin.setPluginCategory(handle, value)
-        if not episode_rows(handle, ids[start:start + 80], value):
+        if not ids:
+            xbmcgui.Dialog().notification(NAME, "No matching episodes.")
+        elif not episode_rows(handle, ids[start:start + 80], value, edits):
             xbmcgui.Dialog().notification(NAME, "No current matches on this page. Try refreshing the index.")
         if start + 80 < len(ids):
             item(handle, "More episodes", url("term", value=value, page=int(page) + 1))
@@ -137,6 +169,6 @@ if __name__ == "__main__":
     handle = int(sys.argv[1])
     try:
         main(handle, sys.argv[2] if len(sys.argv) > 2 else "")
-    except (LibraryError, OSError, ValueError):
+    except (LibraryError, OSError, ValueError, sqlite3.Error):
         xbmcgui.Dialog().notification(NAME, "This index view is unavailable.")
         xbmcplugin.endOfDirectory(handle, succeeded=False, cacheToDisc=False)

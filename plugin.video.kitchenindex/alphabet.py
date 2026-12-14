@@ -7,7 +7,8 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from kitchen import Dictionary, group_terms, load_index
+from addon import DICT, displayed_index
+from kitchen import group_terms, load_index
 
 
 class Alphabet(xbmcgui.WindowXMLDialog):
@@ -37,9 +38,10 @@ class Alphabet(xbmcgui.WindowXMLDialog):
 def main():
     addon = xbmcaddon.Addon("plugin.video.kitchenindex")
     base = Path(xbmcvfs.translatePath(addon.getAddonInfo("path")))
-    dictionary = Dictionary(base / "resources" / "terms.json")
     profile = Path(xbmcvfs.translatePath(addon.getAddonInfo("profile")))
-    groups = tuple(group_terms(load_index(profile / "index.json", dictionary) or {}).items())
+    show_empty = addon.getSettingBool("show_terms_without_matches")
+    index, _ = displayed_index(profile, load_index(profile / "index.json", DICT), show_empty)
+    groups = tuple(group_terms(index, show_empty).items())
     if not groups:
         return
     dialog = Alphabet("KitchenAlphabet.xml", str(base), "default", "720p")

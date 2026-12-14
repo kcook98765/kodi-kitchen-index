@@ -1,8 +1,9 @@
+import json
 from pathlib import Path
 import tempfile
 import unittest
 
-from kitchen import Dictionary, LibraryError, group_terms, load_index, page_rows, save_index, scan
+from kitchen import Dictionary, LibraryError, batch_details, group_terms, load_index, page_rows, save_index, scan
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,6 +16,11 @@ class ResultTests(unittest.TestCase):
     def test_aliases_plural_accents_and_exact_token_boundaries(self):
         terms = self.book.find('Lémon & chickpeas', 'Garbanzo beans, HAMBURGER and mac & cheese.')
         self.assertEqual(terms, {'Lemon', 'Chickpea', 'Macaroni and cheese'})
+
+    def test_manual_alias_resolution_matches_entire_phrase(self):
+        self.assertEqual(self.book.canonical("Garbanzo bean"), "Chickpea")
+        self.assertEqual(self.book.canonical("mac & cheese"), "Macaroni and cheese")
+        self.assertIsNone(self.book.canonical("my garbanzo bean salad"))
 
     def test_multiword_phrase_never_bridges_metadata_fields(self):
         self.assertEqual(self.book.find('Chicken pot', 'pie'), {'Chicken'})
@@ -52,6 +58,21 @@ class ResultTests(unittest.TestCase):
                 "limits":{"start":0,"end":1,"total":1}}
         with self.assertRaises(LibraryError):
             scan(lambda *a,**kw:item, self.book, lambda:True)
+
+    def test_batch_reconciles_out_of_order_and_rejects_duplicate_ids(self):
+        def execute(raw):
+            self.assertEqual([r["id"] for r in json.loads(raw)], [1, 2, 3])
+            return json.dumps([
+                {"jsonrpc":"2.0", "id":3, "result":{"name":"third"}},
+                {"jsonrpc":"2.0", "id":1, "result":{"name":"first"}},
+                {"jsonrpc":"2.0", "id":3, "result":{"name":"conflict"}},
+            ])
+        self.assertEqual(batch_details(execute, [("read", {})] * 3),
+                         [{"name":"first"}, None, None])
+
+    def test_batch_never_marks_permission_errors_as_results(self):
+        reply = '[{"jsonrpc":"2.0","id":1,"error":{"code":-1},"result":{"foo":1}}]'
+        self.assertEqual(batch_details(lambda _: reply, [("read", {})]), [None])
 
     def test_pagination_reads_until_the_last_row(self):
         def call(method, limits):
