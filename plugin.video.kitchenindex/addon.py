@@ -11,9 +11,10 @@ import xbmcgui
 import xbmcplugin
 import xbmcvfs
 
-from kitchen import Dictionary, LibraryError, batch_details, group_terms, identity, is_food, load_index, save_index, scan
+from kitchen import Dictionary, LibraryError, batch_details, group_terms, identity, is_food, load_index, save_index, scan, write_local
 
 from edits import edit_terms, fingerprint, overlay, read_edits
+from personal import MAX_BYTES, PACK_FILENAME, PersonalLinks, read_links
 
 NAME = "Kitchen Index"
 BASE = "plugin://plugin.video.kitchenindex/"
@@ -43,40 +44,45 @@ def item(handle, label, route, folder=True):
     xbmcplugin.addDirectoryItem(handle, route, xbmcgui.ListItem(label=label, offscreen=True), isFolder=folder)
 
 
-def displayed_index(profile, automatic, show_empty):
+def displayed_index(profile, automatic, show_empty, personal=None):
     edits = read_edits(profile)
     result = overlay(automatic or {}, edits)
     if show_empty:
-        result = {**dict.fromkeys(DICT.terms, ()), **result}
+        result = {**dict.fromkeys(set(DICT.terms) | (personal.terms if personal else set()), ()), **result}
     return result, edits
 
 
-def episode_rows(handle, ids, term, edits):
+def episode_rows(handle, ids, term, edits, personal):
     rows, candidates = [], []
-    requests = [("VideoLibrary.GetEpisodeDetails", {"episodeid": eid, "properties": EPISODE_PROPERTIES})
+    requests = [("VideoLibrary.GetEpisodeDetails", {"episodeid": eid, "properties": EPISODE_PROPERTIES + (["uniqueid"] if personal.signature else [])})
                 for eid in ids]
     for eid, result in zip(ids, batch_details(xbmc.executeJSONRPC, requests)):
         row = (result or {}).get("episodedetails")
         if not isinstance(row, dict) or row.get("episodeid") != eid:
             continue
-        current = edits.get(eid)
-        if current is not None and fingerprint(row) != current.key:
-            current = None
-        if identity(row.get("tvshowid")) and term in edit_terms(DICT.find(row.get("title"), row.get("plot")), current):
+        if identity(row.get("tvshowid")):
             candidates.append(row)
 
     show_ids = sorted({row["tvshowid"] for row in candidates})
-    requests = [("VideoLibrary.GetTVShowDetails", {"tvshowid": show, "properties": ["genre"]})
+    requests = [("VideoLibrary.GetTVShowDetails", {"tvshowid": show, "properties": ["genre"] + (["uniqueid"] if personal.signature else [])})
                 for show in show_ids]
-    allowed = set()
+    allowed = {}
     for show, result in zip(show_ids, batch_details(xbmc.executeJSONRPC, requests)):
         details = (result or {}).get("tvshowdetails")
         if isinstance(details, dict) and details.get("tvshowid") == show and is_food(details):
-            allowed.add(show)
+            allowed[show] = details
     for row in candidates:
         if row["tvshowid"] not in allowed:
             continue
         eid = row["episodeid"]
+        current = edits.get(eid)
+        if current is not None and fingerprint(row) != current.key:
+            current = None
+        matches = DICT.find(row.get("title"), row.get("plot"))
+        if personal.signature:
+            matches.update(personal.lookup(allowed[row["tvshowid"]], row))
+        if term not in edit_terms(matches,current):
+            continue
         title, path = row.get("title"), row.get("file")
         if not isinstance(title, str) or not isinstance(path, str) or not path:
             continue
@@ -109,23 +115,42 @@ def main(handle, query):
     addon = xbmcaddon.Addon()
     profile = xbmcvfs.translatePath(addon.getAddonInfo("profile"))
     path = Path(profile) / "index.json"
-    automatic = load_index(path, DICT)
+    personal = read_links(profile)
+    automatic = load_index(path, DICT, personal)
     show_empty = addon.getSettingBool("show_terms_without_matches")
     if view == "toggle":
         show_empty = not show_empty
         addon.setSettingBool("show_terms_without_matches", show_empty)
         view = "index"
     xbmcplugin.setPluginCategory(handle, NAME)
+    if view == "personal":
+        try:
+            chosen = xbmcgui.Dialog().browseSingle(1, "Choose your personal episode links", "files", ".json")
+            if chosen:
+                with xbmcvfs.File(chosen) as source:
+                    data = bytes(source.readBytes(MAX_BYTES + 1))
+                candidate = PersonalLinks(data)
+                result = scan(rpc, DICT, xbmc.Monitor().abortRequested, candidate)
+                if not candidate.hits:
+                    xbmcgui.Dialog().notification(NAME, "No episode IDs matched. Existing index kept.")
+                else:
+                    write_local(Path(profile) / PACK_FILENAME, data, MAX_BYTES)
+                    save_index(path, DICT, result, candidate)
+                    personal, automatic = candidate, result
+                    xbmcgui.Dialog().notification(NAME, f"{len(candidate.hits)} personal episode links matched.")
+        except (ValueError, OSError, TypeError, RuntimeError):
+            xbmcgui.Dialog().notification(NAME, "Could not import personal episode links.")
+        view = "index"
     if view == "scan":
         monitor = xbmc.Monitor()
         try:
-            result = scan(rpc, DICT, monitor.abortRequested)
-            save_index(path, DICT, result)
+            result = scan(rpc, DICT, monitor.abortRequested, personal if personal.signature else None)
+            save_index(path, DICT, result, personal)
             automatic = result
         except (LibraryError, OSError, TypeError):
             xbmcgui.Dialog().notification(NAME, "Scan did not finish. Existing index kept.")
         view = "index"
-    index, edits = displayed_index(profile, automatic, show_empty)
+    index, edits = displayed_index(profile, automatic, show_empty, personal)
     jump = view == "alphabet" and bool(index)
     if jump:
         view = "index"
@@ -137,6 +162,7 @@ def main(handle, query):
             label = f"{letter}  ·  {len(terms)} " + ("term" if len(terms)==1 else "terms")
             item(handle, label, url("letter", value=letter))
         item(handle, "Refresh Food index" if automatic is not None else "Scan Food episodes", url("scan"))
+        item(handle, "Import personal episode links", url("personal"))
         if automatic == {} and not index:
             xbmcgui.Dialog().notification(NAME, "No matches in your Food shows.")
     elif view == "letter":
@@ -153,7 +179,7 @@ def main(handle, query):
         xbmcplugin.setPluginCategory(handle, value)
         if not ids:
             xbmcgui.Dialog().notification(NAME, "No matching episodes.")
-        elif not episode_rows(handle, ids[start:start + 80], value, edits):
+        elif not episode_rows(handle, ids[start:start + 80], value, edits, personal):
             xbmcgui.Dialog().notification(NAME, "No current matches on this page. Try refreshing the index.")
         if start + 80 < len(ids):
             item(handle, "More episodes", url("term", value=value, page=int(page) + 1))

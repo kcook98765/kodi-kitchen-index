@@ -85,3 +85,21 @@ The native test verified a custom match survived refresh, the empty-terms
 toggle was off by default and could show zero-count terms, and plot and
 watched state stayed unchanged. A much broader sourced vocabulary,
 incremental refresh, Shield and other Kodi versions remain unqualified.
+
+## Optional personal episode links
+
+The private 0.0.2 test build can import a separate `kitchen-index-personal-v1`
+JSON pack via **Import personal episode links**. Keep personal packs out of
+the Git repository and add-on ZIP. The add-on never connects to Plex or sends
+metadata to a model. The import reads the current Kodi library, validates
+episode identities, and writes only the Kitchen Index profile.
+
+The pack uses IMDb, TVDB or TMDB episode IDs where available. The fallback
+requires a matching external *series* ID, season and episode numbers, and
+the same normalized episode title. Conflicting or duplicate bindings are
+rejected; Plex rating keys and Kodi database IDs are not portable identifiers.
+Manual exclusions or replacements continue to override imported matches.
+
+Verified in disposable Kodi 21.3 with synthetic IDs: IMDb episode match,
+TVDB series/season/episode fallback, rejection of an altered title, and no
+library metadata change. This does not establish match coverage on Shield.

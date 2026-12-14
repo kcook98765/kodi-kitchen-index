@@ -13,7 +13,7 @@ MAX_SHOWS = 10000
 MAX_EPISODES = 60000
 MAX_MATCHES = 600000
 MAX_CACHE = 12 * 1024 * 1024
-GENRE = "food"
+FOOD_GENRES = {("food",), ("cooking",), ("food", "and", "drink")}
 EPISODE_READ = ["tvshowid", "title", "plot"]
 
 
@@ -37,7 +37,7 @@ def is_food(show):
     tags = show.get("genre")
     if not isinstance(tags, list):
         return False
-    return any(words(tag) == (GENRE,) for tag in tags)
+    return any(words(tag) in FOOD_GENRES for tag in tags)
 
 
 class Dictionary:
@@ -138,10 +138,10 @@ def page_rows(call, method, key, ceiling, **params):
         known_total, start = total, end
 
 
-def scan(call, dictionary, cancelled=lambda: False):
+def scan(call, dictionary, cancelled=lambda: False, personal=None):
     index = defaultdict(set)
     read, matches = 0, 0
-    shows = page_rows(call, "VideoLibrary.GetTVShows", "tvshows", MAX_SHOWS, properties=["genre"])
+    shows = page_rows(call, "VideoLibrary.GetTVShows", "tvshows", MAX_SHOWS, properties=["genre"] + (["uniqueid"] if personal else []))
     for show in shows:
         if cancelled():
             raise LibraryError("Scan canceled")
@@ -151,7 +151,7 @@ def scan(call, dictionary, cancelled=lambda: False):
         if not identity(showid):
             raise LibraryError("Invalid Food show identity")
         rows = page_rows(call, "VideoLibrary.GetEpisodes", "episodes", MAX_EPISODES,
-                         tvshowid=showid, properties=EPISODE_READ)
+                         tvshowid=showid, properties=EPISODE_READ + (["season", "episode", "uniqueid"] if personal else []))
         for row in rows:
             if cancelled():
                 raise LibraryError("Scan canceled")
@@ -161,7 +161,10 @@ def scan(call, dictionary, cancelled=lambda: False):
             eid = row.get("episodeid")
             if not identity(eid) or row.get("tvshowid") != showid:
                 raise LibraryError("Mismatched episode identity")
-            for term in dictionary.find(row.get("title"), row.get("plot")):
+            terms = dictionary.find(row.get("title"), row.get("plot"))
+            if personal:
+                terms.update(personal.lookup(show,row))
+            for term in terms:
                 if eid not in index[term]:
                     matches += 1
                     if matches > MAX_MATCHES:
@@ -179,7 +182,7 @@ def group_terms(index, show_empty=False):
     return dict(sorted(groups.items()))
 
 
-def load_index(path, dictionary):
+def load_index(path, dictionary, personal=None):
     try:
         with Path(path).open("rb") as handle:
             raw = handle.read(MAX_CACHE + 1)
@@ -188,12 +191,15 @@ def load_index(path, dictionary):
         data = json.loads(raw)
         if data.get("version") != 1 or data.get("dictionary") != dictionary.signature:
             return None
+        if data.get("personal", "") != (personal.signature if personal else ""):
+            return None
         index = data.get("index")
         if not isinstance(index, dict):
             return None
         match_count = 0
         for term, ids in index.items():
-            if term not in dictionary.terms or not isinstance(ids, list) or not ids or not all(map(identity, ids)):
+            if (term not in dictionary.terms and (not personal or term not in personal.terms)
+                    or not isinstance(ids, list) or not ids or not all(map(identity, ids))):
                 return None
             if len(ids) != len(set(ids)):
                 return None
@@ -205,12 +211,19 @@ def load_index(path, dictionary):
         return None
 
 
-def save_index(path, dictionary, index):
+def save_index(path, dictionary, index, personal=None):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    payload = json.dumps({"version": 1, "dictionary": dictionary.signature, "index": index},
+    payload = json.dumps({"version": 1, "dictionary": dictionary.signature,
+                          "personal": personal.signature if personal else "", "index": index},
                          ensure_ascii=False, separators=(",", ":")).encode()
-    if len(payload) > MAX_CACHE:
+    write_local(path,payload,MAX_CACHE)
+
+
+def write_local(path, payload, limit):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if len(payload) > limit:
         raise LibraryError("Index too large to save")
     tmp = None
     try:

@@ -9,6 +9,7 @@ import xbmcvfs
 
 from addon import DICT, displayed_index
 from kitchen import group_terms, load_index
+from personal import read_links
 
 
 class Alphabet(xbmcgui.WindowXMLDialog):
@@ -40,7 +41,8 @@ def main():
     base = Path(xbmcvfs.translatePath(addon.getAddonInfo("path")))
     profile = Path(xbmcvfs.translatePath(addon.getAddonInfo("profile")))
     show_empty = addon.getSettingBool("show_terms_without_matches")
-    index, _ = displayed_index(profile, load_index(profile / "index.json", DICT), show_empty)
+    personal = read_links(profile)
+    index, _ = displayed_index(profile, load_index(profile / "index.json", DICT, personal), show_empty, personal)
     groups = tuple(group_terms(index, show_empty).items())
     if not groups:
         return
