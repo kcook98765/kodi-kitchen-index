@@ -16,7 +16,7 @@ from unittest import TestCase, mock
 from edits import fingerprint, overlay, read_edits, write_edit
 from pack_catalog import (CATALOG_ASSET, CATALOG_LIMIT, INSTALLED_FILE, installed_packs,
                           local_series, plan, read_catalog, validate_payload)
-from pack_transport import HOST, HttpsTransport, PackDownloadError, configured_transport, public_addresses
+from pack_transport import HOST, HttpsTransport, PackDownloadError, configured_transport, public_addresses, tls_context
 import profile_index
 from profile_index import INDEX, PENDING, HostedInstall, ProfileIndex
 from seeds import SEED_FILE, seed_bytes
@@ -123,6 +123,44 @@ class CatalogTests(TestCase):
 
 
 class TransportTests(TestCase):
+    def test_windows_uses_only_the_explicit_kodi_ca_bundle(self):
+        ca = r"C:\Kodi\system\certs\cacert.pem"
+        vfs = SimpleNamespace(translatePath=mock.Mock(return_value=ca))
+        with mock.patch("pack_transport.sys.platform", "win32"), \
+             mock.patch.dict(sys.modules, {"xbmcvfs": vfs}), \
+             mock.patch("pack_transport.isfile", return_value=True) as exists, \
+             mock.patch("pack_transport.ssl.create_default_context") as context:
+            self.assertIs(tls_context(), context.return_value)
+            vfs.translatePath.assert_called_once_with("special://xbmc/system/certs/cacert.pem")
+            exists.assert_called_once_with(ca)
+            context.assert_called_once_with(cafile=ca)
+
+    def test_windows_bundle_failure_aborts_before_dns_and_never_falls_back(self):
+        ca = r"C:\Kodi\system\certs\cacert.pem"
+        for available in (False, True):
+            vfs = SimpleNamespace(translatePath=mock.Mock(return_value=ca))
+            with self.subTest(available=available), \
+                 mock.patch("pack_transport.sys.platform", "win32"), \
+                 mock.patch.dict(sys.modules, {"xbmcvfs": vfs}), \
+                 mock.patch("pack_transport.isfile", return_value=available), \
+                 mock.patch("pack_transport.public_addresses") as addresses, \
+                 mock.patch("pack_transport.ssl.create_default_context", side_effect=OSError("bad PEM")) as context:
+                with self.assertRaisesRegex(PackDownloadError, "Could not load Kodi's HTTPS certificates"):
+                    configured_transport().get(CATALOG_ASSET, CATALOG_LIMIT, lambda: False)
+                addresses.assert_not_called()
+                if available:
+                    context.assert_called_once_with(cafile=ca)
+                else:
+                    context.assert_not_called()
+
+    def test_non_windows_keeps_standard_verification_context(self):
+        with mock.patch("pack_transport.sys.platform", "linux"), \
+             mock.patch("pack_transport.isfile") as exists, \
+             mock.patch("pack_transport.ssl.create_default_context") as context:
+            self.assertIs(tls_context(), context.return_value)
+            context.assert_called_once_with()
+            exists.assert_not_called()
+
     @staticmethod
     def response(wire):
         stream = mock.Mock()

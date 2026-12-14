@@ -1,7 +1,7 @@
 # Kitchen Index for Kodi
 
-**0.1.1 Alpha** adds optional Food pack downloads to the `plugin.video.kitchenindex` video
-add-on. It targets **19.5 Matrix, 20.5 Nexus, 21.3 Omega and 22 Piers RC2**.
+**0.1.2 Alpha** updates HTTPS certificate loading for Windows Kodi when downloading
+optional Food packs in the `plugin.video.kitchenindex` video add-on. It targets **19.5 Matrix, 20.5 Nexus, 21.3 Omega and 22 Piers RC2**.
 The original 0.1.0 Alpha was tested on all four under Linux. See the release
 notes for version-specific test coverage.
 
@@ -107,7 +107,7 @@ standard library.
 python3 -B tools/update_dictionary.py --check
 PYTHONPATH=plugin.video.kitchenindex python3 -B -m unittest discover -s tests -v
 python3 -B tools/package.py
-python3 -B tools/package.py --verify dist/plugin.video.kitchenindex-0.1.1.zip
+python3 -B tools/package.py --verify dist/plugin.video.kitchenindex-0.1.2.zip
 ```
 
 `tools/package.py` writes the install ZIP and its SHA-256 sidecar into `dist/`.

@@ -3,10 +3,12 @@ from contextlib import closing
 from http.client import HTTPException, HTTPResponse
 from io import BufferedReader, RawIOBase
 from ipaddress import ip_address
+from os.path import isfile
 from queue import Empty, Queue
 import re
 import socket
 import ssl
+import sys
 from threading import Thread
 from time import monotonic
 
@@ -14,6 +16,7 @@ from pack_catalog import ASSET_PATTERN, CATALOG_ASSET, CATALOG_LIMIT, PACK_LIMIT
 
 HOST = "raw.githubusercontent.com"
 CATALOG_SOURCE = ("kcook98765", "kodi-kitchen-index-packs", "main")
+KODI_CA_BUNDLE = "special://xbmc/system/certs/cacert.pem"
 REQUEST_SECONDS = 8
 IO_SECONDS = 3
 REPOSITORY_SEGMENT = r"[A-Za-z0-9][A-Za-z0-9_.-]{0,99}"
@@ -21,6 +24,25 @@ REPOSITORY_SEGMENT = r"[A-Za-z0-9][A-Za-z0-9_.-]{0,99}"
 
 class PackDownloadError(ValueError):
     pass
+
+
+def tls_context():
+    if sys.platform != "win32":
+        return ssl.create_default_context()
+    # Kodi's embedded Python can stall while loading Windows' certificate
+    # stores. An explicit Kodi CA bundle skips that platform-store lookup,
+    # while preserving the default certificate and hostname verification.
+    try:
+        from xbmcvfs import translatePath
+
+        path = translatePath(KODI_CA_BUNDLE)
+        if not isinstance(path, str) or not isfile(path):
+            raise OSError("Kodi CA bundle missing")
+        return ssl.create_default_context(cafile=path)
+    except (ImportError, OSError, ValueError) as exc:
+        raise PackDownloadError(
+            "Could not load Kodi's HTTPS certificates. Check your Kodi installation and try again."
+        ) from exc
 
 
 def remaining(deadline, cancelled):
@@ -91,7 +113,7 @@ class HttpsTransport:
         request = (f"GET {path} HTTP/1.1\r\nHost: {HOST}\r\nConnection: close\r\n"
                    "Accept: application/json\r\nAccept-Encoding: identity\r\n\r\n").encode("ascii")
         try:
-            context = ssl.create_default_context()
+            context = tls_context()
             for family, kind, proto, address in public_addresses(deadline, cancelled):
                 with socket.socket(family, kind, proto) as raw:
                     raw.settimeout(remaining(deadline, cancelled))
