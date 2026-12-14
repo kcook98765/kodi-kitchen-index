@@ -4,8 +4,10 @@ from http.client import HTTPResponse
 from importlib.util import module_from_spec, spec_from_file_location
 from io import BytesIO
 import json
+import os
 from pathlib import Path
 import socket
+import ssl
 import sys
 from tempfile import TemporaryDirectory
 from threading import Event
@@ -123,17 +125,26 @@ class CatalogTests(TestCase):
 
 
 class TransportTests(TestCase):
-    def test_windows_uses_only_the_explicit_kodi_ca_bundle(self):
+    def test_windows_uses_only_kodi_ca_and_ignores_inherited_tls_key_logging(self):
         ca = r"C:\Kodi\system\certs\cacert.pem"
         vfs = SimpleNamespace(translatePath=mock.Mock(return_value=ca))
         with mock.patch("pack_transport.sys.platform", "win32"), \
              mock.patch.dict(sys.modules, {"xbmcvfs": vfs}), \
+             mock.patch.dict(os.environ, {"SSLKEYLOGFILE": "must-not-open.txt"}), \
              mock.patch("pack_transport.isfile", return_value=True) as exists, \
-             mock.patch("pack_transport.ssl.create_default_context") as context:
-            self.assertIs(tls_context(), context.return_value)
+             mock.patch("pack_transport.ssl.SSLContext") as context_factory, \
+             mock.patch("pack_transport.ssl.create_default_context") as default_context:
+            ctx = tls_context()
+            self.assertIs(ctx, context_factory.return_value)
             vfs.translatePath.assert_called_once_with("special://xbmc/system/certs/cacert.pem")
             exists.assert_called_once_with(ca)
-            context.assert_called_once_with(cafile=ca)
+            context_factory.assert_called_once_with(ssl.PROTOCOL_TLS_CLIENT)
+            ctx.load_verify_locations.assert_called_once_with(cafile=ca)
+            self.assertEqual(ctx.verify_mode, ssl.CERT_REQUIRED)
+            self.assertIs(ctx.check_hostname, True)
+            self.assertNotIn("keylog_filename", vars(ctx))
+            self.assertEqual(os.environ["SSLKEYLOGFILE"], "must-not-open.txt")
+            default_context.assert_not_called()
 
     def test_windows_bundle_failure_aborts_before_dns_and_never_falls_back(self):
         ca = r"C:\Kodi\system\certs\cacert.pem"
@@ -144,14 +155,18 @@ class TransportTests(TestCase):
                  mock.patch.dict(sys.modules, {"xbmcvfs": vfs}), \
                  mock.patch("pack_transport.isfile", return_value=available), \
                  mock.patch("pack_transport.public_addresses") as addresses, \
-                 mock.patch("pack_transport.ssl.create_default_context", side_effect=OSError("bad PEM")) as context:
+                 mock.patch("pack_transport.ssl.SSLContext") as context_factory, \
+                 mock.patch("pack_transport.ssl.create_default_context") as default_context:
+                load = context_factory.return_value.load_verify_locations
+                load.side_effect = OSError("bad PEM")
                 with self.assertRaisesRegex(PackDownloadError, "Could not load Kodi's HTTPS certificates"):
                     configured_transport().get(CATALOG_ASSET, CATALOG_LIMIT, lambda: False)
                 addresses.assert_not_called()
+                default_context.assert_not_called()
                 if available:
-                    context.assert_called_once_with(cafile=ca)
+                    load.assert_called_once_with(cafile=ca)
                 else:
-                    context.assert_not_called()
+                    context_factory.assert_not_called()
 
     def test_non_windows_keeps_standard_verification_context(self):
         with mock.patch("pack_transport.sys.platform", "linux"), \

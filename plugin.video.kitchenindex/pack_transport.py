@@ -29,16 +29,19 @@ class PackDownloadError(ValueError):
 def tls_context():
     if sys.platform != "win32":
         return ssl.create_default_context()
-    # Kodi's embedded Python can stall while loading Windows' certificate
-    # stores. An explicit Kodi CA bundle skips that platform-store lookup,
-    # while preserving the default certificate and hostname verification.
+    # Avoid Windows platform certificate-store initialization and Python's
+    # implicit SSLKEYLOGFILE handling. Kodi supplies the trusted CA bundle.
     try:
         from xbmcvfs import translatePath
 
         path = translatePath(KODI_CA_BUNDLE)
         if not isinstance(path, str) or not isfile(path):
             raise OSError("Kodi CA bundle missing")
-        return ssl.create_default_context(cafile=path)
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        context.verify_mode = ssl.CERT_REQUIRED
+        context.check_hostname = True
+        context.load_verify_locations(cafile=path)
+        return context
     except (ImportError, OSError, ValueError) as exc:
         raise PackDownloadError(
             "Could not load Kodi's HTTPS certificates. Check your Kodi installation and try again."
