@@ -1,0 +1,483 @@
+<window type="dialog">
+  <defaultcontrol always="true">100</defaultcontrol>
+  <controls>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1280</width>
+      <height>720</height>
+      <texture>kitchen-index-window-background.jpg</texture>
+    </control>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1280</width>
+      <height>720</height>
+      <texture colordiffuse="26102118">panel.png</texture>
+    </control>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>462</width>
+      <height>720</height>
+      <texture colordiffuse="EA11241C">panel.png</texture>
+    </control>
+    <control type="image">
+      <left>42</left>
+      <top>32</top>
+      <width>6</width>
+      <height>20</height>
+      <texture colordiffuse="FFFFDC82">panel.png</texture>
+    </control>
+    <control type="label">
+      <left>58</left>
+      <top>20</top>
+      <width>378</width>
+      <height>45</height>
+      <font>font20_title</font>
+      <textcolor>FFFFDC82</textcolor>
+      <align>left</align>
+      <aligny>center</aligny>
+      <label>Kitchen Index</label>
+    </control>
+    <control type="label">
+      <left>56</left>
+      <top>58</top>
+      <width>385</width>
+      <height>51</height>
+      <font>font20_title</font>
+      <textcolor>FFFFF2D9</textcolor>
+      <align>left</align>
+      <aligny>center</aligny>
+      <label>Ingredients &amp; dishes</label>
+    </control>
+    <control type="list" id="100">
+      <left>58</left>
+      <top>117</top>
+      <width>374</width>
+      <height>44</height>
+      <orientation>horizontal</orientation>
+      <onleft>100</onleft>
+      <onright>100</onright>
+      <onup>104</onup>
+      <ondown>SetProperty(KitchenIndexBrowseTerms,1)</ondown>
+      <itemlayout width="34" height="42">
+        <control type="image">
+          <left>0</left>
+          <top>1</top>
+          <width>31</width>
+          <height>39</height>
+          <texture border="6" colordiffuse="FF1E4D39">tab.png</texture>
+        </control>
+        <control type="label">
+          <left>0</left>
+          <top>1</top>
+          <width>31</width>
+          <height>39</height>
+          <font>font13</font>
+          <textcolor>FFFFF2D9</textcolor>
+          <align>center</align>
+          <aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+      </itemlayout>
+      <focusedlayout width="34" height="42">
+        <control type="image">
+          <left>0</left>
+          <top>1</top>
+          <width>31</width>
+          <height>39</height>
+          <texture border="6" colordiffuse="FF346049">tab.png</texture>
+        </control>
+        <control type="image">
+          <left>0</left>
+          <top>1</top>
+          <width>31</width>
+          <height>39</height>
+          <texture border="6" colordiffuse="FFFFDC82">tab.png</texture>
+          <visible>Control.HasFocus(100)</visible>
+        </control>
+        <control type="label">
+          <left>0</left>
+          <top>1</top>
+          <width>31</width>
+          <height>39</height>
+          <font>font13</font>
+          <textcolor>FFFFF2D9</textcolor>
+          <align>center</align>
+          <aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+          <visible>!Control.HasFocus(100)</visible>
+        </control>
+        <control type="label">
+          <left>0</left>
+          <top>1</top>
+          <width>31</width>
+          <height>39</height>
+          <font>font13</font>
+          <textcolor>FF172920</textcolor>
+          <align>center</align>
+          <aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+          <visible>Control.HasFocus(100)</visible>
+        </control>
+      </focusedlayout>
+    </control>
+    <control type="list" id="110">
+      <left>58</left>
+      <top>199</top>
+      <width>374</width>
+      <height>418</height>
+      <onup>100</onup>
+      <ondown>104</ondown>
+      <onleft>100</onleft>
+      <onright>110</onright>
+      <visible>Control.HasFocus(110) | Control.HasFocus(120) | String.IsEqual(Window.Property(KitchenIndexEnterTerms),1)</visible>
+      <itemlayout width="374" height="46">
+        <control type="image">
+          <left>0</left>
+          <top>1</top>
+          <width>374</width>
+          <height>43</height>
+          <texture border="6" colordiffuse="FF1E4D39">tab.png</texture>
+        </control>
+        <control type="label">
+          <left>16</left>
+          <top>1</top>
+          <width>284</width>
+          <height>43</height>
+          <font>font13</font>
+          <textcolor>FFFFF2D9</textcolor>
+          <align>left</align>
+          <aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+          <scroll>true</scroll>
+        </control>
+        <control type="label">
+          <left>303</left>
+          <top>1</top>
+          <width>54</width>
+          <height>43</height>
+          <font>font13</font>
+          <textcolor>FFFFF2D9</textcolor>
+          <align>right</align>
+          <aligny>center</aligny>
+          <label>$INFO[ListItem.Label2]</label>
+        </control>
+      </itemlayout>
+      <focusedlayout width="374" height="46">
+        <control type="image">
+          <left>0</left>
+          <top>1</top>
+          <width>374</width>
+          <height>43</height>
+          <texture border="6" colordiffuse="FF346049">tab.png</texture>
+        </control>
+        <control type="image">
+          <left>0</left>
+          <top>1</top>
+          <width>374</width>
+          <height>43</height>
+          <texture border="6" colordiffuse="FFFFDC82">tab.png</texture>
+          <visible>Control.HasFocus(110)</visible>
+        </control>
+        <control type="label">
+          <left>16</left>
+          <top>1</top>
+          <width>284</width>
+          <height>43</height>
+          <font>font13</font>
+          <textcolor>FFFFF2D9</textcolor>
+          <align>left</align>
+          <aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+          <visible>!Control.HasFocus(110)</visible>
+          <scroll>true</scroll>
+        </control>
+        <control type="label">
+          <left>16</left>
+          <top>1</top>
+          <width>284</width>
+          <height>43</height>
+          <font>font13</font>
+          <textcolor>FF172920</textcolor>
+          <align>left</align>
+          <aligny>center</aligny>
+          <label>$INFO[ListItem.Label]</label>
+          <visible>Control.HasFocus(110)</visible>
+          <scroll>true</scroll>
+        </control>
+        <control type="label">
+          <left>303</left>
+          <top>1</top>
+          <width>54</width>
+          <height>43</height>
+          <font>font13</font>
+          <textcolor>FFFFF2D9</textcolor>
+          <align>right</align>
+          <aligny>center</aligny>
+          <label>$INFO[ListItem.Label2]</label>
+          <visible>!Control.HasFocus(110)</visible>
+        </control>
+        <control type="label">
+          <left>303</left>
+          <top>1</top>
+          <width>54</width>
+          <height>43</height>
+          <font>font13</font>
+          <textcolor>FF172920</textcolor>
+          <align>right</align>
+          <aligny>center</aligny>
+          <label>$INFO[ListItem.Label2]</label>
+          <visible>Control.HasFocus(110)</visible>
+        </control>
+      </focusedlayout>
+    </control>
+    <control type="label" id="113">
+      <visible>!Control.IsVisible(100) | Control.HasFocus(110) | Control.HasFocus(120)</visible>
+      <left>58</left>
+      <top>163</top>
+      <width>374</width>
+      <height>32</height>
+      <font>font13</font>
+      <textcolor>FFD7E5D7</textcolor>
+      <align>left</align>
+      <aligny>center</aligny>
+      <label />
+    </control>
+    <control type="button" id="104">
+      <left>58</left>
+      <top>635</top>
+      <width>160</width>
+      <height>45</height>
+      <font>font12</font>
+      <align>center</align>
+      <aligny>center</aligny>
+      <label>Show empty terms</label>
+      <textcolor>FFFFF2D9</textcolor>
+      <focusedcolor>FF172920</focusedcolor>
+      <texturefocus border="6" colordiffuse="FFFFDC82">tab.png</texturefocus>
+      <texturenofocus border="6" colordiffuse="FF1E4D39">tab.png</texturenofocus>
+      <onleft>101</onleft>
+      <onright>103</onright>
+      <ondown>104</ondown>
+      <onup condition="Control.IsVisible(100)">SetProperty(KitchenIndexBrowseTerms,1)</onup>
+      <onup>104</onup>
+    </control>
+    <control type="button" id="103">
+      <left>223</left>
+      <top>635</top>
+      <width>134</width>
+      <height>45</height>
+      <font>font12</font>
+      <align>center</align>
+      <aligny>center</aligny>
+      <label>Refresh index</label>
+      <textcolor>FFFFF2D9</textcolor>
+      <focusedcolor>FF172920</focusedcolor>
+      <texturefocus border="6" colordiffuse="FFFFDC82">tab.png</texturefocus>
+      <texturenofocus border="6" colordiffuse="FF1E4D39">tab.png</texturenofocus>
+      <onleft>104</onleft>
+      <onright>101</onright>
+      <ondown>103</ondown>
+      <onup condition="Control.IsVisible(100)">SetProperty(KitchenIndexBrowseTerms,1)</onup>
+      <onup>103</onup>
+    </control>
+    <control type="button" id="101">
+      <left>362</left>
+      <top>635</top>
+      <width>70</width>
+      <height>45</height>
+      <font>font12</font>
+      <align>center</align>
+      <aligny>center</aligny>
+      <label>Back</label>
+      <textcolor>FFFFF2D9</textcolor>
+      <focusedcolor>FF172920</focusedcolor>
+      <texturefocus border="6" colordiffuse="FFFFDC82">tab.png</texturefocus>
+      <texturenofocus border="6" colordiffuse="FF1E4D39">tab.png</texturenofocus>
+      <onleft>103</onleft>
+      <onright>104</onright>
+      <ondown>101</ondown>
+      <onup condition="Control.IsVisible(100)">SetProperty(KitchenIndexBrowseTerms,1)</onup>
+      <onup>101</onup>
+    </control>
+    <control type="group" id="124">
+      <visible>Control.HasFocus(110) | Control.HasFocus(120)</visible>
+      <control type="image">
+        <left>466</left>
+        <top>34</top>
+        <width>764</width>
+        <height>644</height>
+        <texture border="8" colordiffuse="F011241C">tab.png</texture>
+      </control>
+      <control type="label" id="121">
+        <left>488</left>
+        <top>48</top>
+        <width>714</width>
+        <height>57</height>
+        <font>font20_title</font>
+        <textcolor>FFFFDC82</textcolor>
+        <aligny>center</aligny>
+        <scroll>true</scroll>
+        <label />
+      </control>
+      <control type="label" id="123">
+        <left>488</left>
+        <top>109</top>
+        <width>714</width>
+        <height>44</height>
+        <font>font13</font>
+        <textcolor>FFD7E5D7</textcolor>
+        <label />
+      </control>
+      <control type="list" id="120">
+        <left>486</left>
+        <top>110</top>
+        <width>724</width>
+        <height>321</height>
+        <orientation>vertical</orientation>
+        <onleft>110</onleft>
+        <onright>120</onright>
+        <onup>noop</onup>
+        <ondown>noop</ondown>
+        <itemlayout width="724" height="80">
+          <control type="image">
+            <left>0</left>
+            <top>2</top>
+            <width>724</width>
+            <height>75</height>
+            <texture border="6" colordiffuse="FF1E4D39">tab.png</texture>
+          </control>
+          <control type="image">
+            <left>0</left>
+            <top>0</top>
+            <width>724</width>
+            <height>3</height>
+            <texture colordiffuse="FFD9B96C">panel.png</texture>
+            <visible>String.IsEqual(ListItem.Property(PaneGroupStart),1)</visible>
+          </control>
+          <control type="label">
+            <left>16</left>
+            <top>5</top>
+            <width>686</width>
+            <height>21</height>
+            <font>font12</font>
+            <textcolor>FFFFDC82</textcolor>
+            <label>$INFO[ListItem.Property(PaneSeries)]</label>
+          </control>
+          <control type="label">
+            <left>16</left>
+            <top>25</top>
+            <width>110</width>
+            <height>27</height>
+            <font>font13</font>
+            <textcolor>FFD7E5D7</textcolor>
+            <aligny>center</aligny>
+            <label>$INFO[ListItem.Property(PaneCode)]</label>
+          </control>
+          <control type="label">
+            <left>130</left>
+            <top>25</top>
+            <width>572</width>
+            <height>27</height>
+            <font>font13</font>
+            <textcolor>FFFFF2D9</textcolor>
+            <aligny>center</aligny>
+            <label>$INFO[ListItem.Property(PaneTitle)]</label>
+          </control>
+          <control type="label">
+            <left>16</left>
+            <top>53</top>
+            <width>686</width>
+            <height>20</height>
+            <font>font12</font>
+            <textcolor>FFD7E5D7</textcolor>
+            <label>$INFO[ListItem.Property(PanePreview)]</label>
+          </control>
+        </itemlayout>
+        <focusedlayout width="724" height="80">
+          <control type="image">
+            <left>0</left>
+            <top>2</top>
+            <width>724</width>
+            <height>75</height>
+            <texture border="6" colordiffuse="FF346049">tab.png</texture>
+          </control>
+          <control type="image">
+            <left>1</left>
+            <top>5</top>
+            <width>5</width>
+            <height>67</height>
+            <texture colordiffuse="FFFFDC82">panel.png</texture>
+            <visible>Control.HasFocus(120)</visible>
+          </control>
+          <control type="image">
+            <left>0</left>
+            <top>0</top>
+            <width>724</width>
+            <height>3</height>
+            <texture colordiffuse="FFD9B96C">panel.png</texture>
+            <visible>String.IsEqual(ListItem.Property(PaneGroupStart),1)</visible>
+          </control>
+          <control type="label">
+            <left>16</left>
+            <top>5</top>
+            <width>686</width>
+            <height>21</height>
+            <font>font12</font>
+            <textcolor>FFFFDC82</textcolor>
+            <label>$INFO[ListItem.Property(PaneSeries)]</label>
+          </control>
+          <control type="label">
+            <left>16</left>
+            <top>25</top>
+            <width>110</width>
+            <height>27</height>
+            <font>font13</font>
+            <textcolor>FFD7E5D7</textcolor>
+            <aligny>center</aligny>
+            <label>$INFO[ListItem.Property(PaneCode)]</label>
+          </control>
+          <control type="label">
+            <left>130</left>
+            <top>25</top>
+            <width>572</width>
+            <height>27</height>
+            <font>font13</font>
+            <textcolor>FFFFF2D9</textcolor>
+            <aligny>center</aligny>
+            <label>$INFO[ListItem.Property(PaneTitle)]</label>
+            <scroll>true</scroll>
+          </control>
+          <control type="label">
+            <left>16</left>
+            <top>53</top>
+            <width>686</width>
+            <height>20</height>
+            <font>font12</font>
+            <textcolor>FFD7E5D7</textcolor>
+            <label>$INFO[ListItem.Property(PanePreview)]</label>
+          </control>
+        </focusedlayout>
+      </control>
+      <control type="image">
+        <left>488</left>
+        <top>445</top>
+        <width>712</width>
+        <height>2</height>
+        <texture colordiffuse="FF537465">panel.png</texture>
+      </control>
+      <control type="textbox" id="122">
+        <left>491</left>
+        <top>463</top>
+        <width>708</width>
+        <height>193</height>
+        <font>font13</font>
+        <textcolor>FFFFF2D9</textcolor>
+        <autoscroll delay="4500" time="1100">Control.HasFocus(120)</autoscroll>
+        <label />
+      </control>
+    </control>
+  </controls>
+</window>

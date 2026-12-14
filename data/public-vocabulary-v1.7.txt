@@ -1,0 +1,101 @@
+# Curated food vocabulary from the verified public v1.7 term-only snapshot.
+# One canonical label per row. Pipes introduce aliases. Existing labels may be extended.
+
+# Ingredients
+Arugula
+Beef tongue
+Black lentils
+Blackberry|blackberries
+Branzino
+Broccoli rabe|rapini
+Bucatini
+Cannellini beans|cannellini
+Capers
+Cheese curds
+Chicken livers
+Chorizo
+Escargot|escargots
+Flounder
+Gemelli
+Giardiniera
+Gorgonzola
+Hearts of palm
+Hibiscus
+Lardons
+Pasilla chile|pasilla
+Pecan|pecans
+Piloncillo
+Pistachio|pistachios
+Plantain|plantains
+Queso fresco
+Rigatoni
+Romesco
+
+# Dishes and drinks
+Alcapurria|alcapurrias
+Apple galette
+Arròs brut
+Charro beans
+Chicken cordon bleu
+Chikhirtma
+Chilorio
+Chirashi sushi
+Chocoflan|chocoflanes
+Chocolate soufflé
+Clams Casino
+Coquito
+Cornish pasty|Cornish pasties
+Crespelle
+Egg rolls|egg roll
+Eggs Sardou
+Escalivada
+Fougasse
+Frito pie
+Gambas al ajillo
+Horchata
+Jalapeño poppers
+Kaiserschmarrn
+Karaage
+Liège waffles
+Maque choux
+Panzanella
+Pastéis de nata|pastel de nata
+Piadina
+Picadillo
+Pinchos morunos
+Pollo a la brasa
+Porchetta
+Potato kugel
+Salmon rillettes
+Seafood risotto
+Shrimp saganaki
+Sopa de ajo
+Spaghetti Bolognese
+Spanish tortilla|tortilla española
+Suquet de peix
+Tacos árabes
+Tallarines verdes
+Tater tot hotdish
+Trapanese pesto
+Tuna tartare
+Zeppole
+
+# Alias additions to established labels
+Beetroot|beet|beets
+Mussels|mussel
+Soba noodles|soba
+Strawberry shortcake|strawberry shortcakes
+
+# v1.22 public term-only review; no episode identifiers or links
+Albóndigas
+Bánh mì
+Cacciucco
+Egg fu yung
+Fermented black beans
+Fish-fragrant eggplant
+Lap cheong
+Lion's head meatballs
+Mu shu chicken
+Scallion pancakes | Scallion pancake
+Singapore-style noodles
+Skyr

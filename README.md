@@ -1,45 +1,93 @@
 # Kitchen Index for Kodi
 
-Find cooking episodes in your Kodi library by ingredient or recipe name. Select
-**Lemon · 12**, for example, to see the 12 matching episodes in Kodi's native
-episode list.
+**0.1.0 Alpha** is the first alpha of the `plugin.video.kitchenindex` video
+add-on. The exact install ZIP passed isolated Linux Kodi checks on **19.5
+Matrix, 20.5 Nexus, 21.3 Omega and 22 Piers RC2**, including library browsing,
+playback and a large test library. Earlier automated Omega runs hit an
+intermittent crash or a playback-focus timeout; the full rerun, playback
+retest and ordinary remote-paced restart check passed. This does not cover
+every platform or skin.
 
-**Status:** Private development setup. No installable add-on yet.
+Kitchen Index helps you find cooking episodes in your Kodi library by
+ingredient or dish. It builds a local index from the titles and plots of TV
+shows tagged **Food** or **Cooking**. Open **Browse Index**, choose a letter,
+and focus an episode to read its plot. Use **Search** to find episodes by
+title, series, plot, or index term.
 
-## How it should work
+![Kitchen Home with the recently aired, recently added, and unwatched shelves](plugin.video.kitchenindex/resources/screenshots/kitchen-home.png)
 
-1. Scan existing TV episodes from shows in the **Food** genre, using metadata
-   Kodi already has, such as episode titles and plots. Read the show genre
-   when Kodi does not report an episode genre.
-2. Match a broad dictionary of ingredients and recipe names. Keep aliases
-   together (for example, *garbanzo bean* and *chickpea*) and count each
-   episode only once per term. Prefer whole terms and phrases over a loose
-   substring, so *ham* does not match *hamburger*.
-3. Show only terms that match the library, with their episode counts. The
-   alphabet strip skips letters with no results and should be easy to use
-   with a remote. Back from the episode list returns to the selected term.
-4. Open matches as a native Kodi episode listing. Keep normal episode
-   artwork, information, and playback behavior where Kodi supports it.
-   Selecting a term browses the list; it does not start playback.
+![Lemon matches with the focused episode's plot visible below the list](plugin.video.kitchenindex/resources/screenshots/episode-pane.png)
 
-## First testable build
+The screenshots show synthetic libraries.
 
-Use a small synthetic Food library and a starter dictionary to prove the
-complete path: scan, browse, select, and return. Include titles and plots
-with aliases, punctuation, ambiguous terms, duplicate hits, missing metadata,
-and a non-Food show that should not appear. Verify on disposable Kodi on
-MS-A2 before growing the dictionary or qualifying additional Kodi versions.
+## Install
 
-Use Kodi's documented library queries rather than reading or writing its
-database directly. Store the index in the add-on's own data directory.
-A refresh updates that index, not Kodi's episode metadata, watched status,
-or media files. Plan a manual refresh first; add incremental background
-updates only after measuring scan time against a larger library.
+- **Kodi repository.** After the add-on is available in `kcook-lab-repo`,
+  open **Add-ons → Install from repository** in Kodi, select that repository,
+  and install **Kitchen Index** under **Video add-ons**. Check the
+  [catalog page](https://kcook98765.github.io/kcook-lab-repo/) for availability.
+- **Direct ZIP.** From the [GitHub prerelease](https://github.com/kcook98765/kodi-kitchen-index/releases/tag/v0.1.0),
+  download the attached `plugin.video.kitchenindex-0.1.0.zip` and compare its SHA-256 to the
+  accompanying checksum. For a local evaluation, build the same ZIP using the
+  commands below. In Kodi, open **Add-ons → Install from zip file** and select
+  the ZIP. Kodi may ask you to enable **Unknown sources** for ZIP installation.
 
-## Dictionary
+Launch Kitchen Index from Kodi’s **Video add-ons**. If the index is empty,
+check that the episodes are in Kodi’s TV library and their shows have the
+**Food** or **Cooking** genre.
 
-Keep the dictionary separate from the matching code. Start with original
-test terms. Before bundling a large dataset, choose a maintainable source
-or build one, record its provenance and license, and test it for false
-matches. The add-on indexes names and terms; it does not need to bundle
-recipe instructions or send library metadata to an external service.
+## Browse and customize
+
+- Kitchen Home starts with **Recently aired**, **Recently added**, and
+  **Unwatched**. Select a card to play it, or select **View all** to open the
+  full shelf in Kodi. Use **More → Customize shelves** to choose and reorder
+  up to three shelves.
+- **Browse Index** shows matching terms and episode counts. Move from a letter
+  to a term, then right to the episode pane. Back returns focus to the term.
+  **Show empty terms** also exposes terms with zero matches.
+- **More → Search options** supports filters for fields, watched status,
+  air dates, and season or episode number. Try `S00` for specials or `S02E05`
+  for a specific episode.
+- **More → Add index term** saves a local term and optional synonyms. From a
+  Food or Cooking show’s context menu, **Edit Kitchen Index matches** lets you
+  adjust or lock tags for individual episodes.
+
+Kitchen Index opens a saved index while it checks for library changes. Use
+**Refresh Food index** after changing titles or plots when the episode count
+has stayed the same.
+
+## Privacy and optional imports
+
+Kitchen Index reads Kodi’s local library through Kodi’s JSON-RPC interface and
+saves its index, settings, packs and edits in its own add-on profile. Browsing,
+indexing, and imports leave library metadata unchanged. Kodi records watched
+state as usual when you play an episode.
+
+The built-in vocabulary contains 843 terms and 298 aliases. No seed is
+required or included. **More → Index files and packs** offers separate,
+explicit imports for local Food seed files, shareable vocabulary and personal
+episode links. Keep personal link files private. Hosted Food pack downloads
+are disabled in this alpha. See the [pack guide](docs/shareable-packs.md).
+
+## Build and test
+
+From the source root, use Python 3.8 or later. The build and tests use the
+standard library.
+
+```sh
+python3 -B tools/update_dictionary.py --check
+PYTHONPATH=plugin.video.kitchenindex python3 -B -m unittest discover -s tests -v
+python3 -B tools/package.py
+python3 -B tools/package.py --verify dist/plugin.video.kitchenindex-0.1.0.zip
+```
+
+`tools/package.py` writes the install ZIP and its SHA-256 sidecar into `dist/`.
+The same allowlisted file bytes produce the same ZIP. To edit the dictionary,
+update the [curated sources](docs/public-vocabulary-review.md) and run
+`python3 -B tools/update_dictionary.py`. See the [artwork notes](plugin.video.kitchenindex/resources/skins/default/ARTWORK.md)
+for the icon source and image provenance.
+
+## License
+
+The add-on code is [MIT licensed](LICENSE). Separate seed packs and personal
+library data are not included or covered by that code license.

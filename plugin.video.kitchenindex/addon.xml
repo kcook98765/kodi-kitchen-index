@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<addon id="plugin.video.kitchenindex" name="Kitchen Index" version="0.1.0" provider-name="Kyle Cook">
+  <requires><import addon="xbmc.python" version="3.0.0" /></requires>
+  <extension point="xbmc.python.pluginsource" library="addon.py"><provides>video</provides></extension>
+  <extension point="kodi.context.item">
+    <menu id="kodi.core.main">
+      <item library="context.py">
+        <label>30000</label>
+        <visible>String.IsEqual(ListItem.DBType,tvshow) + [String.Contains(ListItem.Genre,Food) | String.Contains(ListItem.Genre,Cooking)]</visible>
+      </item>
+    </menu>
+  </extension>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">Find cooking episodes by ingredient or dish</summary>
+    <description lang="en_GB">Browse and search a cooking episode index built from the titles and plots of Food and Cooking shows in your local Kodi library.</description>
+    <platform>all</platform>
+    <license>MIT</license>
+    <assets>
+      <icon>resources/icon.png</icon>
+      <fanart>resources/skins/default/media/kitchen-index-window-background.jpg</fanart>
+      <screenshot>resources/screenshots/kitchen-home.png</screenshot>
+      <screenshot>resources/screenshots/episode-pane.png</screenshot>
+    </assets>
+  </extension>
+</addon>
