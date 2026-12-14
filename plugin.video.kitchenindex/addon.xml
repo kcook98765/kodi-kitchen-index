@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<addon id="plugin.video.kitchenindex" name="Kitchen Index" version="0.0.1" provider-name="Kyle Cook">
+  <requires><import addon="xbmc.python" version="3.0.0" /></requires>
+  <extension point="xbmc.python.pluginsource" library="addon.py"><provides>video</provides></extension>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">Find cooking episodes by ingredient or dish</summary>
+    <description lang="en_GB">Browse an ingredient and recipe index built from the Food shows in your local Kodi library.</description>
+    <platform>all</platform>
+  </extension>
+</addon>

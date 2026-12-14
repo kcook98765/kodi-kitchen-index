@@ -1,0 +1,56 @@
+"""Optional remote-friendly alphabet picker; results stay native Kodi lists."""
+from pathlib import Path
+from urllib.parse import urlencode
+
+import xbmc
+import xbmcaddon
+import xbmcgui
+import xbmcvfs
+
+from kitchen import Dictionary, group_terms, load_index
+
+
+class Alphabet(xbmcgui.WindowXMLDialog):
+    groups = ()
+    choice = None
+
+    def onInit(self):
+        strip = self.getControl(100)
+        strip.addItems([xbmcgui.ListItem(label=letter, label2=str(len(terms)))
+                        for letter, terms in self.groups])
+        self.setFocusId(100)
+
+    def onClick(self, control_id):
+        if control_id == 100:
+            position = self.getControl(100).getSelectedPosition()
+            if 0 <= position < len(self.groups):
+                self.choice = self.groups[position][0]
+                self.close()
+        elif control_id == 101:
+            self.close()
+
+    def onAction(self, action):
+        if action.getId() in (9, 10, 92):
+            self.close()
+
+
+def main():
+    addon = xbmcaddon.Addon("plugin.video.kitchenindex")
+    base = Path(xbmcvfs.translatePath(addon.getAddonInfo("path")))
+    dictionary = Dictionary(base / "resources" / "terms.json")
+    profile = Path(xbmcvfs.translatePath(addon.getAddonInfo("profile")))
+    groups = tuple(group_terms(load_index(profile / "index.json", dictionary) or {}).items())
+    if not groups:
+        return
+    dialog = Alphabet("KitchenAlphabet.xml", str(base), "default", "720p")
+    dialog.groups = groups
+    dialog.doModal()
+    letter = dialog.choice
+    del dialog
+    if letter:
+        target = "plugin://plugin.video.kitchenindex/?" + urlencode({"view": "letter", "value": letter})
+        xbmc.executebuiltin(f"Container.Update({target})")
+
+
+if __name__ == "__main__":
+    main()

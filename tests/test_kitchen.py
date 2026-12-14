@@ -1,0 +1,66 @@
+from pathlib import Path
+import tempfile
+import unittest
+
+from kitchen import Dictionary, LibraryError, group_terms, load_index, page_rows, save_index, scan
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class ResultTests(unittest.TestCase):
+    def setUp(self):
+        self.book = Dictionary(ROOT / 'plugin.video.kitchenindex/resources/terms.json')
+
+    def test_aliases_plural_accents_and_exact_token_boundaries(self):
+        terms = self.book.find('Lémon & chickpeas', 'Garbanzo beans, HAMBURGER and mac & cheese.')
+        self.assertEqual(terms, {'Lemon', 'Chickpea', 'Macaroni and cheese'})
+
+    def test_multiword_phrase_never_bridges_metadata_fields(self):
+        self.assertEqual(self.book.find('Chicken pot', 'pie'), {'Chicken'})
+
+    def test_scan_reads_food_only_and_counts_an_episode_once(self):
+        def rpc(method, **params):
+            if method == "VideoLibrary.GetTVShows":
+                items = [{"tvshowid": 1, "genre":["Food"]},
+                         {"tvshowid": 2, "genre":["Travel"]},
+                         {"tvshowid": 3}]
+                key = 'tvshows'
+            else:
+                self.assertEqual(method, 'VideoLibrary.GetEpisodes')
+                self.assertEqual(params['tvshowid'], 1)
+                key = 'episodes'
+                items = [{"episodeid": 6, "tvshowid":1, "title":"Lemon",
+                          "plot":"More lemons with lemon and basil."},
+                         {"episodeid": 9, "tvshowid": 1, "title": "Apple pie"},
+                         {"episodeid": 10, "tvshowid": 1}]
+            return {key: items, "limits": {"start":0,"end":len(items),"total":len(items)}}
+        index = scan(rpc, self.book)
+        self.assertEqual(index, {'Lemon': [6], 'Basil': [6], 'Apple': [9], 'Apple pie': [9]})
+        self.assertEqual(group_terms(index), {'A': ['Apple', 'Apple pie'], 'B': ['Basil'], 'L': ['Lemon']})
+
+    def test_atomic_local_cache_and_wrong_version(self):
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp)/'cache.json'
+            save_index(target,self.book,{'Lemon':[1,2]})
+            self.assertEqual(load_index(target,self.book), {'Lemon':[1,2]})
+            target.write_text('{"version":2}')
+            self.assertIsNone(load_index(target,self.book))
+
+    def test_aborted_scan_never_returns_partial_index(self):
+        item = {"tvshows":[{"tvshowid":1,"genre":["Food"]}],
+                "limits":{"start":0,"end":1,"total":1}}
+        with self.assertRaises(LibraryError):
+            scan(lambda *a,**kw:item, self.book, lambda:True)
+
+    def test_pagination_reads_until_the_last_row(self):
+        def call(method, limits):
+            a, b = limits['start'], min(limits['end'], 405)
+            return {"rows":[{"n":n} for n in range(a,b)],"limits":{"start":a,"end":b,"total":405}}
+        self.assertEqual([x['n'] for x in page_rows(call,'read','rows',1000)], list(range(405)))
+
+    def test_pagination_rejects_repeated_or_dropped_pages(self):
+        def call(method, **kw):
+            return {"rows":[], "limits":{"start":0,"end":0,"total":1}}
+        with self.assertRaises(LibraryError):
+            list(page_rows(call,'read','rows',1000))

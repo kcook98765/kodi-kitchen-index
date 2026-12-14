@@ -4,7 +4,7 @@ Find cooking episodes in your Kodi library by ingredient or recipe name. Select
 **Lemon · 12**, for example, to see the 12 matching episodes in Kodi's native
 episode list.
 
-**Status:** Private development setup. No installable add-on yet.
+**Status:** Private 0.0.1 prototype, verified in disposable Kodi 21.3. Not published to any Kodi repository.
 
 ## How it should work
 
@@ -43,3 +43,23 @@ test terms. Before bundling a large dataset, choose a maintainable source
 or build one, record its provenance and license, and test it for false
 matches. The add-on indexes names and terms; it does not need to bundle
 recipe instructions or send library metadata to an external service.
+
+## Prototype checks
+
+Run the pure Python suite from the project root:
+
+```sh
+PYTHONPATH=plugin.video.kitchenindex python3 -B -m unittest discover -s tests -v
+```
+
+A network-isolated Kodi 21.3 profile on MS-A2 used two synthetic Food shows
+and one Travel show (eight episodes). The scan counted three Lemon episodes
+and one Chickpea episode despite repeated aliases. The Travel episode stayed
+out, and hamburger did not match Ham. Remote navigation moved through the
+horizontal strip to L, then opened three results in Kodi's native episode
+view. Back restored focus to Lemon. Readback showed the same episode metadata
+and watched state before and after browsing.
+
+The prototype uses a small original dictionary. A broad, licensed vocabulary,
+first-scan timing on a representative library, incremental refresh, other
+skins and Kodi versions, and large-list navigation are not qualified yet.

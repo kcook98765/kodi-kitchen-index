@@ -1,0 +1,178 @@
+"""Read-only Food metadata matching and a small profile-local index."""
+import hashlib
+import json
+import os
+import re
+import tempfile
+import unicodedata
+from collections import defaultdict
+from pathlib import Path
+
+PAGE = 200
+MAX_SHOWS = 10000
+MAX_EPISODES = 60000
+MAX_MATCHES = 600000
+MAX_CACHE = 12 * 1024 * 1024
+GENRE = "food"
+EPISODE_READ = ["tvshowid", "title", "plot"]
+
+
+class LibraryError(ValueError):
+    """A scan did not finish or returned incomplete data."""
+
+
+def identity(value):
+    return type(value) is int and value > 0
+
+
+def words(value):
+    if not isinstance(value, str):
+        return ()
+    value = unicodedata.normalize("NFKD", value[:20000].casefold()).replace("&", " and ")
+    flattened = "".join(c for c in value if not unicodedata.combining(c))
+    return tuple(re.findall(r"[^\W_]+", flattened, re.UNICODE))
+
+
+def is_food(show):
+    tags = show.get("genre")
+    if not isinstance(tags, list):
+        return False
+    return any(words(tag) == (GENRE,) for tag in tags)
+
+
+class Dictionary:
+    def __init__(self, filename):
+        raw = Path(filename).read_bytes()
+        self.signature = hashlib.sha256(raw).hexdigest()
+        self.terms = json.loads(raw)
+        self.trie = {}
+        for label, aliases in self.terms.items():
+            for phrase in (label, *aliases):
+                tokens = words(phrase)
+                if not tokens:
+                    raise ValueError("Blank dictionary entry")
+                node = self.trie
+                for token in tokens:
+                    node = node.setdefault(token, {})
+                node.setdefault(None, set()).add(label)
+
+    def find(self, *fields):
+        found = set()
+        for field in fields:
+            tokens = words(field)
+            for pos in range(len(tokens)):
+                node = self.trie
+                for i in range(pos, len(tokens)):
+                    node = node.get(tokens[i])
+                    if node is None:
+                        break
+                    found.update(node.get(None, ()))
+        return found
+
+
+def page_rows(call, method, key, ceiling, **params):
+    start = 0
+    known_total = None
+    while True:
+        result = call(method, limits={"start": start, "end": start + PAGE}, **params)
+        limits = result.get("limits")
+        if not isinstance(limits, dict):
+            raise LibraryError("Missing page metadata")
+        total, end = limits.get("total"), limits.get("end")
+        rows = result.get(key, [])
+        if (type(total) is not int or type(end) is not int or not 0 <= start <= end <= total <= ceiling
+                or limits.get("start") != start or not isinstance(rows, list) or len(rows) != end - start
+                or any(not isinstance(r, dict) for r in rows)
+                or (known_total is not None and total != known_total)):
+            raise LibraryError("Inconsistent library page")
+        yield from rows
+        if end == total:
+            return
+        if end == start:
+            raise LibraryError("Incomplete library page")
+        known_total, start = total, end
+
+
+def scan(call, dictionary, cancelled=lambda: False):
+    index = defaultdict(set)
+    read, matches = 0, 0
+    shows = page_rows(call, "VideoLibrary.GetTVShows", "tvshows", MAX_SHOWS, properties=["genre"])
+    for show in shows:
+        if cancelled():
+            raise LibraryError("Scan canceled")
+        if not is_food(show):
+            continue
+        showid = show.get("tvshowid")
+        if not identity(showid):
+            raise LibraryError("Invalid Food show identity")
+        rows = page_rows(call, "VideoLibrary.GetEpisodes", "episodes", MAX_EPISODES,
+                         tvshowid=showid, properties=EPISODE_READ)
+        for row in rows:
+            if cancelled():
+                raise LibraryError("Scan canceled")
+            read += 1
+            if read > MAX_EPISODES:
+                raise LibraryError("Episode limit reached")
+            eid = row.get("episodeid")
+            if not identity(eid) or row.get("tvshowid") != showid:
+                raise LibraryError("Mismatched episode identity")
+            for term in dictionary.find(row.get("title"), row.get("plot")):
+                if eid not in index[term]:
+                    matches += 1
+                    if matches > MAX_MATCHES:
+                        raise LibraryError("Index limit reached")
+                    index[term].add(eid)
+    return {term: sorted(ids) for term, ids in index.items()}
+
+
+def group_terms(index):
+    groups = defaultdict(list)
+    for term in sorted(index, key=str.casefold):
+        if index[term]:
+            letter = words(term)[0][0].upper()
+            groups[letter].append(term)
+    return dict(sorted(groups.items()))
+
+
+def load_index(path, dictionary):
+    try:
+        with Path(path).open("rb") as handle:
+            raw = handle.read(MAX_CACHE + 1)
+        if len(raw) > MAX_CACHE:
+            return None
+        data = json.loads(raw)
+        if data.get("version") != 1 or data.get("dictionary") != dictionary.signature:
+            return None
+        index = data.get("index")
+        if not isinstance(index, dict):
+            return None
+        match_count = 0
+        for term, ids in index.items():
+            if term not in dictionary.terms or not isinstance(ids, list) or not ids or not all(map(identity, ids)):
+                return None
+            if len(ids) != len(set(ids)):
+                return None
+            match_count += len(ids)
+            if len(ids) > MAX_EPISODES or match_count > MAX_MATCHES:
+                return None
+        return index
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None
+
+
+def save_index(path, dictionary, index):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = json.dumps({"version": 1, "dictionary": dictionary.signature, "index": index},
+                         ensure_ascii=False, separators=(",", ":")).encode()
+    if len(payload) > MAX_CACHE:
+        raise LibraryError("Index too large to save")
+    tmp = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as handle:
+            tmp = handle.name
+            handle.write(payload)
+        os.replace(tmp, path)
+    finally:
+        if tmp is not None and os.path.exists(tmp):
+            os.unlink(tmp)
