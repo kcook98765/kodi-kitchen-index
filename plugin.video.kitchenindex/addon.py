@@ -5,6 +5,7 @@ import sqlite3
 from pathlib import Path
 import sys
 from urllib.parse import parse_qs
+from uuid import uuid4
 
 import xbmc
 import xbmcaddon
@@ -20,7 +21,8 @@ from foodpacks import pack_menu
 from profile_index import IMPORT_LIMITS, ProfileIndex
 from seeds import FoodSeed, export_identity, seed_bytes, write_export
 from explore import FILTERS, SCOPES, SHELVES, discover, parse_episode_number, status
-from navigation import route as url
+from navigation import (HOME_DIRECTORY, HOME_ENTRY, HOME_OPEN, VIDEOS, from_video_addons, location,
+                        returning_home_entry, route as url)
 
 NAME = "Kitchen Index"
 LIBRARY_READS = {"VideoLibrary.GetTVShows", "VideoLibrary.GetEpisodes",
@@ -351,18 +353,35 @@ def export_seed(store, dictionary, packs, automatic):
     dialog.notification(NAME, f"Exported {len(records)} episode(s) to {name}.json.")
 
 
+def export_seed_with_feedback(store, dictionary, packs, automatic):
+    try:
+        export_seed(store, dictionary, packs, automatic)
+    except FileExistsError:
+        xbmcgui.Dialog().notification(NAME, "That filename already exists. Choose a new name.")
+    except (ValueError, OSError, TypeError, RuntimeError, sqlite3.Error) as exc:
+        xbmc.log(f"{NAME} seed export: {type(exc).__name__}", xbmc.LOGWARNING)
+        xbmcgui.Dialog().notification(NAME, "Could not export the Food seed. Check the IDs and destination.")
+
+
 def main(handle, query, hosted_transport=None):
     args = parse_qs(query.lstrip("?"), max_num_fields=8)
     view = args.get("view", ["index"])[0]
     value = args.get("value", [""])[0]
+    open_home = view == "home" or (not args and xbmc.getCondVisibility("Window.IsActive(videos)")
+                                   and not xbmcgui.Window(VIDEOS).getProperty(HOME_OPEN))
+    entry = None
+    if not query.lstrip("?"):
+        if open_home and from_video_addons():
+            entry = uuid4().hex
+        elif not open_home:
+            entry = returning_home_entry()
     addon = xbmcaddon.Addon()
     profile = xbmcvfs.translatePath(addon.getAddonInfo("profile"))
     store = profile_index(profile)
     dictionary, packs, automatic = store.snapshot()
     show_empty = addon.getSettingBool("show_terms_without_matches")
-    open_home = view == "home" or (not args and xbmc.getCondVisibility("Window.IsActive(videos)")
-                                   and not xbmcgui.Window(10025).getProperty("KitchenIndex.HomeOpen"))
     jump = view == "alphabet"
+    replace_listing = False
     if view == "toggle":
         show_empty = not show_empty
         addon.setSettingBool("show_terms_without_matches", show_empty)
@@ -374,17 +393,17 @@ def main(handle, query, hosted_transport=None):
             dictionary, packs, automatic = imported
         view = "index"
     elif view == "hosted-packs":
+        current = location() if xbmcgui.getCurrentWindowId() == VIDEOS else None
         pack_menu(addon, store, hosted_transport)
+        # The legacy folder URL still opens the modal and returns a directory.
+        # When used inside the pack listing, reuse that single history level.
+        replace_listing = (current is not None and current[:3] == HOME_DIRECTORY[:3]
+                           and current[3] in ({"view": ["packs"]}, {"view": ["hosted-packs"]})
+                           and xbmcgui.getCurrentWindowId() == VIDEOS and current == location())
         dictionary, packs, automatic = store.snapshot()
         view = "packs"
     elif view == "export":
-        try:
-            export_seed(store, dictionary, packs, automatic)
-        except FileExistsError:
-            xbmcgui.Dialog().notification(NAME, "That filename already exists. Choose a new name.")
-        except (ValueError, OSError, TypeError, RuntimeError, sqlite3.Error) as exc:
-            xbmc.log(f"{NAME} seed export: {type(exc).__name__}", xbmc.LOGWARNING)
-            xbmcgui.Dialog().notification(NAME, "Could not export the Food seed. Check the IDs and destination.")
+        export_seed_with_feedback(store, dictionary, packs, automatic)
         view = "index"
     elif view == "scan":
         refreshed = refresh_index(store, interactive=False)
@@ -464,10 +483,13 @@ def main(handle, query, hosted_transport=None):
             item(handle, "More episodes", url(view, value=value, scope=scope, watch=watch, period=period, sort=sort, number=number, page=int(page)+1))
     else:
         raise LibraryError("Unavailable index destination")
-    xbmcplugin.endOfDirectory(handle, cacheToDisc=False)
+    if entry:
+        xbmcplugin.setProperty(handle, HOME_ENTRY, entry)
+    xbmcplugin.endOfDirectory(handle, updateListing=replace_listing, cacheToDisc=False)
     if open_home or jump:
-        entry = Path(__file__).resolve().parent / ("home.py" if open_home else "alphabet.py")
-        xbmc.executebuiltin(f'RunScript("{entry}")')
+        script = Path(__file__).resolve().parent / ("home.py" if open_home else "alphabet.py")
+        argument = f",{entry}" if entry else ""
+        xbmc.executebuiltin(f'RunScript("{script}"{argument})')
 
 
 if __name__ == "__main__":

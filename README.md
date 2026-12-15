@@ -1,9 +1,10 @@
 # Kitchen Index for Kodi
 
-**0.1.2 Alpha** updates HTTPS certificate loading for Windows Kodi when downloading
-optional Food packs in the `plugin.video.kitchenindex` video add-on. It targets **19.5 Matrix, 20.5 Nexus, 21.3 Omega and 22 Piers RC2**.
-The original 0.1.0 Alpha was tested on all four under Linux. See the release
-notes for version-specific test coverage.
+**0.1.3 Alpha** adds customizable poster shelves to Kitchen Home, makes
+Back and Food packs easier to reach, and gives the Index a full-window
+illustration with translucent shading. It targets **19.5 Matrix,
+20.5 Nexus, 21.3 Omega and 22 Piers RC2**. See the release notes for the
+platforms and workflows tested.
 
 Kitchen Index is a cookbook-style index for the cooking shows already in
 your Kodi library. Pick an ingredient or dish, such as **Lemon** or
@@ -25,16 +26,15 @@ updated automatically.
    required. The results depend on the metadata in your library.
 2. **Add optional series seed packs.** A seed pack links specific episodes
    to ingredients and dishes, so it can find matches even when Kodi’s plot
-   leaves them out. Open **More → Index files and packs → Food pack downloads
-   and updates** to browse [hosted series packs](https://github.com/kcook98765/kodi-kitchen-index-packs)
+   leaves them out. Open **More → Food packs** to browse [hosted series packs](https://github.com/kcook98765/kodi-kitchen-index-packs)
    that match TVDB series IDs in your Kodi library. Choose one, several, or
    **Download all matching packs**. Nothing downloads at startup by default;
    automatic updates for installed packs are opt-in. To use a JSON pack
-   you already have, choose **Import Food seed** in the same menu.
+   you already have, choose **More → Import and export → Import Food seed**.
 3. **Edit your own matches and share a pack.** Use **More → Add index term**
    to add an ingredient or dish and optional synonyms. Open **Edit Kitchen
    Index matches** from a Food or Cooking show’s context menu to add, remove,
-   replace, or lock tags for an episode. Use **More → Index files and packs →
+   replace, or lock tags for an episode. Use **More → Import and export →
    Export Food seed** to select a show, episodes, and the tags you want to
    share. Others can import the JSON file against their own libraries. It
    uses public episode or series identifiers, not local Kodi IDs, file
@@ -62,8 +62,7 @@ read their plots, and browse optional series packs without installing one.
 
 ## Install
 
-- **Kodi repository.** After the add-on is available in `kcook-lab-repo`,
-  open **Add-ons → Install from repository** in Kodi, select that repository,
+- **Kodi repository.** With `kcook-lab-repo` installed, open **Add-ons → Install from repository** in Kodi, select that repository,
   and install **Kitchen Index** under **Video add-ons**. Check the
   [catalog page](https://kcook98765.github.io/kcook-lab-repo/) for availability.
 - **Direct ZIP.** From the [GitHub prerelease](https://github.com/kcook98765/kodi-kitchen-index/releases),
@@ -79,15 +78,27 @@ check that the episodes are in Kodi’s TV library and their shows have the
 ## Browse and customize
 
 - Kitchen Home starts with **Recently aired**, **Recently added**, and
-  **Unwatched**. Select a card to play it, or select **View all** to open the
-  full shelf in Kodi. Use **More → Customize shelves** to choose and reorder
-  up to three shelves.
-- **Browse Index** shows matching terms and episode counts. Move from a letter
-  to a term, then right to the episode pane. Back returns focus to the term.
-  **Show empty terms** also exposes terms with zero matches.
+  **Unwatched**. Press Down to bring a lower shelf into view. Cards show the
+  portrait artwork Kodi has for the episode, season or series, plus the series,
+  episode title and episode number when available. Select a card to play it,
+  or select **View all** to open the full shelf in Kodi. Use **More → Customize
+  shelves** to choose and reorder up to three shelves.
+- **Browse Index** opens with matching terms and episode counts. Pause on a
+  letter for one second to preview its terms, or press Select to enter the
+  letter immediately. Press Right to preview episodes in place or OK to open
+  the full Kodi results. Back from the preview restores focus to the term.
+  The plot highlights the selected term and configured
+  variants. **Show empty terms** also exposes terms with zero matches.
 - **More → Search options** supports filters for fields, watched status,
   air dates, and season or episode number. Try `S00` for specials or `S02E05`
   for a specific episode.
+
+Kitchen Index uses native Kodi list controls and artwork loading. Home loads
+up to five episode cards per shelf in the background. On standard local Kodi
+libraries, a short-lived cache of the ranked episode IDs avoids scanning the
+same library on immediate reopen. Episode details are read from Kodi, not
+stored in this cache. With a custom database setup, previews are loaded from
+Kodi without reusing the local ranking cache.
 
 Kitchen Index opens a saved index while it checks for library changes. Use
 **Refresh Food index** after changing titles or plots when the episode count
@@ -113,7 +124,7 @@ standard library.
 python3 -B tools/update_dictionary.py --check
 PYTHONPATH=plugin.video.kitchenindex python3 -B -m unittest discover -s tests -v
 python3 -B tools/package.py
-python3 -B tools/package.py --verify dist/plugin.video.kitchenindex-0.1.2.zip
+python3 -B tools/package.py --verify dist/plugin.video.kitchenindex-0.1.3.zip
 ```
 
 `tools/package.py` writes the install ZIP and its SHA-256 sidecar into `dist/`.

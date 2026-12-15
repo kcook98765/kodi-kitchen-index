@@ -1,6 +1,7 @@
 """Remote-friendly index window. Results stay native Kodi episode lists."""
 from pathlib import Path
 import sqlite3
+from time import monotonic
 
 import xbmc
 import xbmcaddon
@@ -9,7 +10,7 @@ import xbmcvfs
 
 from addon import NAME, displayed_index, matched_details, profile_index, refresh_index
 from episode_pane import (INFO, PAGE_SIZE, PAGE_STEP, PANE, RIGHT, EpisodeLoader,
-                          display_text, episode_list_item, open_episode)
+                          display_text, episode_list_item, open_episode, plot_text)
 from foodpacks import automatic_check
 from index_watch import IndexWatch
 from kitchen import group_terms
@@ -18,8 +19,7 @@ from navigation import BACK, open_directory, route
 
 ALPHABET, TERMS = 100, 110
 FOOTER = (101, 103, 104)
-BROWSE_TERMS = "KitchenIndexBrowseTerms"
-ENTER_TERMS = "KitchenIndexEnterTerms"
+LETTER_PAUSE = 1.0
 
 
 class Alphabet(xbmcgui.WindowXMLDialog):
@@ -34,24 +34,22 @@ class Alphabet(xbmcgui.WindowXMLDialog):
     result_seen = None
     episode_request = None
     restoring_term = None
-    entering_terms = False
+    alphabet_preview = None
 
     def onInit(self):
         self.refresh()
         if not self.groups:
             self.setFocusId(103)
-        elif self.selected_control in (TERMS, PANE):
-            self.enter_terms(use_prepared_letter=True)
         else:
-            self.setFocusId(self.selected_control)
+            self.setFocusId(TERMS if self.selected_control == PANE else self.selected_control)
         self.ready = True
 
-    def refresh(self):
+    def refresh(self, cursor_letter=None):
         self.show_empty = self.addon.getSettingBool("show_terms_without_matches")
         self.index, self.edits = displayed_index(self.profile, self.automatic, self.show_empty, self.packs, self.dictionary)
         self.groups = tuple(group_terms(self.index, self.show_empty).items())
         self.getControl(104).setLabel("Hide empty terms" if self.show_empty else "Show empty terms")
-        strip = self.getControl(100)
+        strip = self.getControl(ALPHABET)
         self.entries = []
         strip.reset()
         strip.addItems([xbmcgui.ListItem(label=letter, offscreen=True) for letter, _ in self.groups])
@@ -64,16 +62,12 @@ class Alphabet(xbmcgui.WindowXMLDialog):
         if self.groups:
             letters = [letter for letter, _ in self.groups]
             pos = letters.index(self.letter) if self.letter in letters else 0
-            strip.selectItem(pos)
+            strip.selectItem(letters.index(cursor_letter) if cursor_letter in letters else pos)
             self.show_terms(pos)
-            if self.term in self.entries:
-                # Kodi queues list bind and selection separately. Preserve the
-                # saved term while the native controls apply those messages.
-                self.restoring_term = self.term
-            else:
+            if self.restoring_term is None:
                 self.restore_start, self.restore_eid = 0, None
         else:
-            self.finish_entering_terms()
+            self.alphabet_preview = None
             self.wants_pane = False
             self.restore_start, self.restore_eid = 0, None
             self.entries = []
@@ -88,33 +82,34 @@ class Alphabet(xbmcgui.WindowXMLDialog):
         if not 0 <= position < len(self.groups):
             return
         letter, terms = self.groups[position]
-        listing = self.getControl(110)
+        listing = self.getControl(TERMS)
         if self.entries == terms and self.letter == letter:
             return
         self.letter, self.entries = letter, terms
         listing.reset()
         listing.addItems([xbmcgui.ListItem(label=term, label2=str(len(self.index[term])), offscreen=True)
                           for term in terms])
-        if self.term in terms:
+        self.restoring_term = self.term if self.term in terms else None
+        if self.restoring_term is not None:
+            # Kodi queues list binding and selection separately.
             listing.selectItem(terms.index(self.term))
         self.getControl(113).setLabel(f"{letter}  /  {len(terms)} " + ("term" if len(terms) == 1 else "terms"))
 
-    def enter_terms(self, use_prepared_letter=False):
-        if not self.groups or self.entering_terms:
-            return
-        if not use_prepared_letter:
-            self.show_terms(self.getControl(ALPHABET).getSelectedPosition())
-            self.restoring_term = self.term if self.term in self.entries else None
-        if self.entries:
-            # A hidden Kodi control cannot receive focus. Reveal it for this
-            # explicit transition and wait for the skin to apply visibility.
-            self.entering_terms = True
-            self.setProperty(ENTER_TERMS, "1")
+    def alphabet_letter(self, position):
+        return self.groups[position][0] if 0 <= position < len(self.groups) else None
 
-    def finish_entering_terms(self):
-        if self.entering_terms:
-            self.entering_terms = False
-            self.clearProperty(ENTER_TERMS)
+    def preview_alphabet(self):
+        position = self.getControl(ALPHABET).getSelectedPosition()
+        letter = self.alphabet_letter(position)
+        if letter is None or letter == self.letter:
+            self.alphabet_preview = None
+            return
+        now = monotonic()
+        if self.alphabet_preview is None or self.alphabet_preview[0] != letter:
+            self.alphabet_preview = letter, now + LETTER_PAUSE
+        elif now >= self.alphabet_preview[1]:
+            self.alphabet_preview = None
+            self.show_terms(position)
 
     def clear_pane(self):
         self.loader.submit(None)
@@ -208,23 +203,17 @@ class Alphabet(xbmcgui.WindowXMLDialog):
             self.wants_pane = False
 
     def tick(self):
+        if self.closed:
+            return
         focus = self.focused_control()
-        if focus in (ALPHABET, *FOOTER) and self.getProperty(BROWSE_TERMS):
-            # The skin records the navigation at its origin. In particular,
-            # Up on the alphabet goes to the footer without triggering its Up.
-            self.clearProperty(BROWSE_TERMS)
-            self.enter_terms()
-        if self.entering_terms:
-            if focus == TERMS:
-                self.finish_entering_terms()
-            elif xbmc.getCondVisibility(f"Control.IsVisible({TERMS})"):
-                self.setFocusId(TERMS)
+        if focus == ALPHABET:
+            self.preview_alphabet()
+            return
+        self.alphabet_preview = None
         if focus not in (TERMS, PANE):
             return
         if self.restoring_term is not None:
-            letter = self.getControl(ALPHABET).getSelectedPosition()
-            if (not 0 <= letter < len(self.groups) or self.groups[letter][0] != self.letter
-                    or self.selected_term() != self.restoring_term):
+            if self.selected_term() != self.restoring_term:
                 return
             self.sync_term(self.restoring_term)
             self.restoring_term = None
@@ -245,11 +234,11 @@ class Alphabet(xbmcgui.WindowXMLDialog):
             self.restore_eid = None
             self.wants_pane = False
             self.setFocusId(PANE)
-        plot = display_text(row.get("plot"))
-        key = row["episodeid"], plot
+        plot = row.get("plot")
+        key = row["episodeid"], plot, self.term
         if key != self.plot_key:
             self.plot_key = key
-            self.getControl(122).setText(plot if plot.strip() else "No plot available.")
+            self.getControl(122).setText(plot_text(plot, self.term, self.dictionary.terms.get(self.term, ())))
         if self.focused_control() != PANE or self.pending or self.result_seen is not self.page:
             return
         pos = self.getControl(PANE).getSelectedPosition()
@@ -259,11 +248,11 @@ class Alphabet(xbmcgui.WindowXMLDialog):
             self.request_page(self.page.start - PAGE_STEP)
 
     def onFocus(self, control_id):
+        if control_id != ALPHABET:
+            self.alphabet_preview = None
         if not self.ready or self.episode_request is not None:
             return
-        if control_id == TERMS:
-            self.finish_entering_terms()
-        elif control_id in (ALPHABET, *FOOTER) and not self.entering_terms:
+        if control_id in (ALPHABET, *FOOTER):
             self.restoring_term = self.preview_term = None
             self.wants_pane = False
             self.restore_start, self.restore_eid = 0, None
@@ -273,7 +262,10 @@ class Alphabet(xbmcgui.WindowXMLDialog):
         if self.closed or self.episode_request is not None:
             return
         if control_id == ALPHABET:
-            self.enter_terms()
+            self.alphabet_preview = None
+            self.show_terms(self.getControl(ALPHABET).getSelectedPosition())
+            if self.entries:
+                self.setFocusId(TERMS)
         elif control_id == TERMS and self.focused_control() == TERMS:
             pos = self.getControl(110).getSelectedPosition()
             if 0 <= pos < len(self.entries):
@@ -288,17 +280,15 @@ class Alphabet(xbmcgui.WindowXMLDialog):
             self.choice = "refresh"
             self.close()
         elif control_id == 104:
-            pos = self.getControl(ALPHABET).getSelectedPosition()
-            if 0 <= pos < len(self.groups):
-                self.letter = self.groups[pos][0]
+            cursor = self.alphabet_letter(self.getControl(ALPHABET).getSelectedPosition())
             self.addon.setSettingBool("show_terms_without_matches", not self.show_empty)
-            self.entries = []
-            self.refresh()
+            self.refresh(cursor)
         elif control_id == 101:
             self.close()
 
     def close(self):
         self.closed = True
+        self.alphabet_preview = None
         super().close()
 
     def choose_episode(self, info):
@@ -341,18 +331,16 @@ class Alphabet(xbmcgui.WindowXMLDialog):
         self.dictionary, self.packs, self.automatic, self.catalog = snapshot
         had_groups = bool(self.groups)
         row = self.selected_episode()
-        self.wants_pane = self.focused_control() == PANE or self.wants_pane
+        focus = self.focused_control()
+        self.wants_pane = focus == PANE or self.wants_pane
         if self.wants_pane and row is not None and self.restore_eid is None:
             self.restore_start, self.restore_eid = self.page.start, row["episodeid"]
         if self.wants_pane:
             self.setFocusId(110)
-        if had_groups and self.restoring_term is None:
-            pos = self.getControl(ALPHABET).getSelectedPosition()
-            if 0 <= pos < len(self.groups):
-                self.letter = self.groups[pos][0]
-            if self.focused_control() in (TERMS, PANE):
-                self.term = self.selected_term()
-        self.refresh()
+        if focus in (TERMS, PANE) and self.restoring_term is None:
+            self.term = self.selected_term()
+        cursor = self.alphabet_letter(self.getControl(ALPHABET).getSelectedPosition()) if had_groups else None
+        self.refresh(cursor)
         if self.groups and not had_groups:
             self.setFocusId(100)
         elif had_groups and not self.groups:

@@ -2,6 +2,7 @@
 from collections import Counter
 from dataclasses import dataclass
 import json
+import re
 from threading import Condition, Thread
 from time import monotonic
 from textwrap import shorten
@@ -11,18 +12,47 @@ import xbmcgui
 
 from addon import NAME, episode_item, matched_details, play_episode, wait_for_video
 from explore import status
-from kitchen import LibraryError
+from kitchen import LibraryError, word_spans, words
 
 PAGE_SIZE = 40
 PAGE_STEP = 32
 PANE = 120
 INFO = 11
 RIGHT = 2
+PLOT_EXPANSION = re.compile(r"\$(?=(?:LBRACKET|RBRACKET|COMMA|[A-Z]+\[))")
 
 
 def display_text(value):
     """Keep library text literal in Kodi's markup-aware controls."""
     return value.replace("[", "［").replace("]", "］") if isinstance(value, str) else ""
+
+
+def plot_text(value, term, variants=()):
+    plot = display_text(value)
+    if not plot.strip():
+        return "No plot available."
+    phrases = {tokens for phrase in (term, *variants) if (tokens := words(phrase))}
+    spans = list(word_spans(plot)) if phrases else []
+    tokens = tuple(token for token, _, _ in spans)
+    lengths = sorted({len(phrase) for phrase in phrases}, reverse=True)
+    highlights = []
+    for pos, (_, start, _) in enumerate(spans):
+        for size in lengths:
+            if pos + size <= len(spans) and tokens[pos:pos + size] in phrases:
+                end = spans[pos + size - 1][2]
+                if highlights and start < highlights[-1][1]:
+                    start, previous_end = highlights.pop()
+                    end = max(end, previous_end)
+                highlights.append((start, end))
+                break
+    parts, previous_end = [], 0
+    for start, end in highlights:
+        parts.extend((plot[previous_end:start], "[COLOR FFFFDC82]", plot[start:end], "[/COLOR]"))
+        previous_end = end
+    parts.append(plot[previous_end:])
+    # Kodi expands dollar keywords before rendering color, including when a
+    # generated tag lands next to library text. Break only those expansions.
+    return PLOT_EXPANSION.sub("$\u200b", "".join(parts))
 
 
 def episode_code(row):

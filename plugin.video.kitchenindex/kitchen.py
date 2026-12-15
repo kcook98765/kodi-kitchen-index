@@ -15,6 +15,8 @@ MAX_MATCHES = 600000
 MAX_CACHE = 12 * 1024 * 1024
 FOOD_GENRES = {("food",), ("cooking",), ("food", "and", "drink")}
 EPISODE_READ = ["tvshowid", "title", "plot"]
+TEXT_LIMIT = 20000
+WORD = re.compile(r"[^\W_]+")
 
 
 class LibraryError(ValueError):
@@ -25,12 +27,34 @@ def identity(value):
     return type(value) is int and value > 0
 
 
+def normalized_text(value):
+    value = unicodedata.normalize("NFKD", value.casefold()).replace("&", " and ")
+    return "".join(c for c in value if not unicodedata.combining(c))
+
+
 def words(value):
-    if not isinstance(value, str):
-        return ()
-    value = unicodedata.normalize("NFKD", value[:20000].casefold()).replace("&", " and ")
-    flattened = "".join(c for c in value if not unicodedata.combining(c))
-    return tuple(re.findall(r"[^\W_]+", flattened, re.UNICODE))
+    return tuple(WORD.findall(normalized_text(value[:TEXT_LIMIT]))) if isinstance(value, str) else ()
+
+
+def word_spans(value):
+    """Map scanner tokens back to the characters in a plain-text plot."""
+    parts, starts, ends = [], [], []
+    for start, char in enumerate(value[:TEXT_LIMIT]):
+        part = normalized_text(char)
+        if part:
+            parts.append(part)
+            starts.extend([start] * len(part))
+            ends.extend([start + 1] * len(part))
+        elif ends:
+            # Keep decomposed accents attached to the preceding display character.
+            ends[-1] = start + 1
+    for match in WORD.finditer("".join(parts)):
+        end = ends[match.end() - 1]
+        if end == TEXT_LIMIT < len(value):
+            following = normalized_text(value[end])
+            if not following or WORD.match(following):
+                break
+        yield match.group(), starts[match.start()], end
 
 
 def is_food(show):

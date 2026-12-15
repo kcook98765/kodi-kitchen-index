@@ -6,21 +6,14 @@
       <top>0</top>
       <width>1280</width>
       <height>720</height>
-      <texture>kitchen-index-window-background.jpg</texture>
+      <texture>kitchen-index-illustrated-backdrop.jpg</texture>
     </control>
     <control type="image">
       <left>0</left>
       <top>0</top>
       <width>1280</width>
       <height>720</height>
-      <texture colordiffuse="26102118">panel.png</texture>
-    </control>
-    <control type="image">
-      <left>0</left>
-      <top>0</top>
-      <width>462</width>
-      <height>720</height>
-      <texture colordiffuse="EA11241C">panel.png</texture>
+      <texture colordiffuse="88102118">panel.png</texture>
     </control>
     <control type="image">
       <left>42</left>
@@ -60,7 +53,7 @@
       <onleft>100</onleft>
       <onright>100</onright>
       <onup>104</onup>
-      <ondown>SetProperty(KitchenIndexBrowseTerms,1)</ondown>
+      <ondown>110</ondown>
       <itemlayout width="34" height="42">
         <control type="image">
           <left>0</left>
@@ -132,7 +125,6 @@
       <ondown>104</ondown>
       <onleft>100</onleft>
       <onright>110</onright>
-      <visible>Control.HasFocus(110) | Control.HasFocus(120) | String.IsEqual(Window.Property(KitchenIndexEnterTerms),1)</visible>
       <itemlayout width="374" height="46">
         <control type="image">
           <left>0</left>
@@ -234,7 +226,6 @@
       </focusedlayout>
     </control>
     <control type="label" id="113">
-      <visible>!Control.IsVisible(100) | Control.HasFocus(110) | Control.HasFocus(120)</visible>
       <left>58</left>
       <top>163</top>
       <width>374</width>
@@ -246,9 +237,9 @@
       <label />
     </control>
     <control type="button" id="104">
-      <left>58</left>
+      <left>48</left>
       <top>635</top>
-      <width>160</width>
+      <width>182</width>
       <height>45</height>
       <font>font12</font>
       <align>center</align>
@@ -261,13 +252,13 @@
       <onleft>101</onleft>
       <onright>103</onright>
       <ondown>104</ondown>
-      <onup condition="Control.IsVisible(100)">SetProperty(KitchenIndexBrowseTerms,1)</onup>
+      <onup condition="Control.IsVisible(110)">110</onup>
       <onup>104</onup>
     </control>
     <control type="button" id="103">
-      <left>223</left>
+      <left>236</left>
       <top>635</top>
-      <width>134</width>
+      <width>136</width>
       <height>45</height>
       <font>font12</font>
       <align>center</align>
@@ -280,11 +271,11 @@
       <onleft>104</onleft>
       <onright>101</onright>
       <ondown>103</ondown>
-      <onup condition="Control.IsVisible(100)">SetProperty(KitchenIndexBrowseTerms,1)</onup>
+      <onup condition="Control.IsVisible(110)">110</onup>
       <onup>103</onup>
     </control>
     <control type="button" id="101">
-      <left>362</left>
+      <left>378</left>
       <top>635</top>
       <width>70</width>
       <height>45</height>
@@ -299,7 +290,7 @@
       <onleft>103</onleft>
       <onright>104</onright>
       <ondown>101</ondown>
-      <onup condition="Control.IsVisible(100)">SetProperty(KitchenIndexBrowseTerms,1)</onup>
+      <onup condition="Control.IsVisible(110)">110</onup>
       <onup>101</onup>
     </control>
     <control type="group" id="124">
@@ -309,7 +300,7 @@
         <top>34</top>
         <width>764</width>
         <height>644</height>
-        <texture border="8" colordiffuse="F011241C">tab.png</texture>
+        <texture border="8" colordiffuse="7011241C">tab.png</texture>
       </control>
       <control type="label" id="121">
         <left>488</left>
@@ -463,20 +454,31 @@
       </control>
       <control type="image">
         <left>488</left>
-        <top>445</top>
+        <top>438</top>
         <width>712</width>
         <height>2</height>
         <texture colordiffuse="FF537465">panel.png</texture>
       </control>
       <control type="textbox" id="122">
         <left>491</left>
-        <top>463</top>
+        <top>450</top>
         <width>708</width>
         <height>193</height>
         <font>font13</font>
         <textcolor>FFFFF2D9</textcolor>
         <autoscroll delay="4500" time="1100">Control.HasFocus(120)</autoscroll>
         <label />
+      </control>
+      <control type="label" id="125">
+        <left>491</left>
+        <top>646</top>
+        <width>708</width>
+        <height>27</height>
+        <font>font13</font>
+        <textcolor>FFFFDC82</textcolor>
+        <aligny>center</aligny>
+        <label>Right · Preview episodes     OK · Full Kodi results</label>
+        <visible>Control.HasFocus(110) + Control.IsVisible(120)</visible>
       </control>
     </control>
   </controls>

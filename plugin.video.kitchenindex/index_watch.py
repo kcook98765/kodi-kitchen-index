@@ -21,6 +21,7 @@ class IndexWatch(xbmc.Monitor):
         self.library_busy_until = 0
         self.revision = 0
         self.generation = 0
+        self.library_revision = 0
         self.failed = False
 
     def __enter__(self):
@@ -64,14 +65,18 @@ class IndexWatch(xbmc.Monitor):
         if not isinstance(values, dict):
             return
         item = values.get("item", values)
-        if not isinstance(item, dict) or item.get("type") not in ("episode", "tvshow"):
+        if not isinstance(item, dict) or item.get("type") not in ("episode", "season", "tvshow"):
             return
-        if method == "VideoLibrary.OnRemove" or values.get("added") or "playcount" not in values:
+        with self.condition:
+            self.library_revision += 1
+        if item["type"] != "season" and (
+                method == "VideoLibrary.OnRemove" or values.get("added") or "playcount" not in values):
             self.changed()
 
     def onScanStarted(self, library):
         if library == "video":
             with self.condition:
+                self.library_revision += 1
                 self.generation += 1
                 self.library_busy_until = monotonic() + 120
                 self.condition.notify()
@@ -79,6 +84,7 @@ class IndexWatch(xbmc.Monitor):
     def onScanFinished(self, library):
         if library == "video":
             with self.condition:
+                self.library_revision += 1
                 self.library_busy_until = 0
                 if self.pending is None:
                     self.pending = "check"

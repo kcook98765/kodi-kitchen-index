@@ -48,7 +48,7 @@ class Control:
 
 
 class Window:
-    def __init__(self):
+    def __init__(self, *_args):
         self.controls = {i: Control() for i in (100, 101, 103, 104, 110, 113, 120, 121, 122, 123)}
         self.focus = None
         self.properties = {}
@@ -115,7 +115,7 @@ def kodi_modules():
             **{name: mock.MagicMock() for name in ("xbmcaddon", "xbmcplugin", "xbmcvfs")}}
     with mock.patch.dict(sys.modules, fake):
         result = {}
-        for name in ("addon", "episode_pane", "navigation", "index_watch", "alphabet"):
+        for name in ("navigation", "addon", "episode_pane", "index_watch", "alphabet", "home_shelves", "home"):
             spec = spec_from_file_location(name, PACKAGE / f"{name}.py")
             module = module_from_spec(spec)
             sys.modules[name] = result[name] = module
@@ -217,15 +217,44 @@ class CatalogTests(TestCase):
         self.assertEqual(app.xbmc.executeJSONRPC.call_count, 2)
 
 
+class PlotTextTests(TestCase):
+    def setUp(self):
+        self.plot = kodi_modules().episode_pane.plot_text
+
+    def test_matches_only_canonical_and_variants_and_keeps_display_text(self):
+        value = "HAM, hamburger, wham, hams, prosciutto; café-au-lait / CAFE\u0301 AU LAIT."
+        actual = self.plot(value, "Ham", ["prosciutto", "cafe au lait"])
+        self.assertEqual(actual, "[COLOR FFFFDC82]HAM[/COLOR], hamburger, wham, hams, "
+                         "[COLOR FFFFDC82]prosciutto[/COLOR]; [COLOR FFFFDC82]café-au-lait[/COLOR] / "
+                         "[COLOR FFFFDC82]CAFE\u0301 AU LAIT[/COLOR].")
+        self.assertEqual(self.plot("Lemon and limeade", "Ham"), "Lemon and limeade")
+
+    def test_uses_scanner_boundaries_and_prefers_full_overlapping_phrases(self):
+        value = "Mac & Cheese; fish_and_chips. Macaroni & Cheesesteak."
+        self.assertEqual(self.plot(value, "Mac and Cheese", ["cheese", "fish & chips"]),
+                         "[COLOR FFFFDC82]Mac & Cheese[/COLOR]; [COLOR FFFFDC82]fish_and_chips[/COLOR]. "
+                         "Macaroni & Cheesesteak.")
+        value = "x" * 19996 + " hamburger"
+        self.assertEqual(self.plot(value, "ham"), value)
+
+    def test_escapes_library_markup_and_handles_missing_plot(self):
+        self.assertEqual(self.plot("[B]HAM[/B] $INFO[Label] $LBRACKET", "Ham"),
+                         "［B］[COLOR FFFFDC82]HAM[/COLOR]［/B］ $INFO［Label］ $\u200bLBRACKET")
+        self.assertEqual(self.plot("$INFO[Label]", "Info"), "$[COLOR FFFFDC82]INFO[/COLOR]［Label］")
+        self.assertEqual(self.plot("$INFO& ham", "and ham"), "$\u200bINFO[COLOR FFFFDC82]& ham[/COLOR]")
+        for value in (None, False, "", " \n "):
+            self.assertEqual(self.plot(value, "Ham"), "No plot available.")
+
+
 class IndexWindowTests(TestCase):
     def setUp(self):
         self.kodi = kodi_modules()
 
-    def window(self, control=100, restore_eid=None, deferred=False, automatic=None):
+    def window(self, control=100, restore_eid=None, deferred=False, automatic=None, letter="L"):
         dialog = self.kodi.alphabet.Alphabet()
         dialog.addon = SimpleNamespace(getSettingBool=lambda _: True)
         dialog.profile = None
-        dialog.dictionary = SimpleNamespace()
+        dialog.dictionary = SimpleNamespace(terms={"Lemon": ["citrus limon"]})
         dialog.packs = None
         dialog.automatic = {"Almond": [], "Lamb": [], "Lemon": [1, 2], "Lime": []} if deferred else {
             "Lemon": [1, 2], "Lime": []}
@@ -237,59 +266,108 @@ class IndexWindowTests(TestCase):
                 listing.selectItem = mock.Mock()
         dialog.catalog = [["Alder", 4, [1, 2]]]
         dialog.loader = SimpleNamespace(result=None, submit=mock.Mock())
-        dialog.letter, dialog.term, dialog.selected_control = "L", "Lemon", control
+        dialog.letter, dialog.term, dialog.selected_control = letter, "Lemon", control
         dialog.restore_eid, dialog.restore_start, dialog.wants_pane = restore_eid, 0, control == 120
         with mock.patch.object(self.kodi.alphabet, "displayed_index", return_value=(dialog.automatic, {})):
             dialog.onInit()
         return dialog
 
-    def test_focus_scope_reveals_once_for_down_select_and_footer_and_drops_stale_pages(self):
+    def test_initial_terms_use_restored_or_first_eligible_letter(self):
+        index = {"Basil": [3], "Lemon": [1, 2], "Lime": []}
+        restored = self.window(automatic=index)
+        self.assertEqual(restored.focus, 100)
+        self.assertEqual(restored.entries, ["Lemon", "Lime"])
+        self.assertEqual(restored.getControl(113).text, "L  /  2 terms")
+        self.assertEqual(restored.getControl(100).getSelectedPosition(), 1)
+        for letter in (None, "Z"):
+            dialog = self.window(automatic=index, letter=letter)
+            self.assertEqual(dialog.entries, ["Basil"])
+            self.assertEqual(dialog.getControl(100).getSelectedPosition(), 0)
+        self.assertTrue(restored.getControl(110).visible)
+        self.assertFalse(restored.getControl(120).visible)
+        self.assertEqual(restored.loader.submit.call_args_list, [mock.call(None)])
+
+    def test_rapid_alphabet_movement_waits_a_full_pause_without_entering_terms(self):
         layer = self.kodi.alphabet
-        dialog = self.window(automatic={"Basil": [3], "Lemon": [1, 2], "Lime": []})
-        self.assertEqual(dialog.focus, 100)
+        dialog = self.window(automatic={"Apple": [1], "Basil": [3], "Lemon": [1, 2]})
+        strip = dialog.getControl(100)
+        with mock.patch.object(layer, "monotonic") as clock:
+            strip.selectItem(1)
+            clock.return_value = 10.0
+            dialog.tick()
+            strip.selectItem(0)
+            clock.return_value = 10.35
+            dialog.tick()
+            clock.return_value = 11.34
+            dialog.tick()
+            self.assertEqual((dialog.letter, dialog.entries), ("L", ["Lemon"]))
+            clock.return_value = 11.36
+            dialog.tick()
+        self.assertEqual((dialog.letter, dialog.entries, dialog.focus), ("A", ["Apple"], 100))
+        self.assertEqual(dialog.getControl(113).text, "A  /  1 term")
         self.assertIsNone(dialog.preview_term)
+        self.assertEqual(dialog.loader.submit.call_args_list, [mock.call(None)])
         dialog.onClick(110)
         self.assertIsNone(dialog.choice)
+
+    def test_leaving_alphabet_cancels_preview_and_ok_switches_immediately(self):
+        dialog = self.window(automatic={"Basil": [3], "Lemon": [1, 2], "Lime": []})
         dialog.getControl(100).selectItem(0)
-        layer.xbmc.getCondVisibility.return_value = False
-        dialog.setProperty(layer.BROWSE_TERMS, "1")  # Kodi's Down action in the skin.
         dialog.tick()
-        self.assertEqual(dialog.focus, 100)
-        self.assertEqual(dialog.properties[layer.ENTER_TERMS], "1")
-        layer.xbmc.getCondVisibility.return_value = True
+        self.assertIsNotNone(dialog.alphabet_preview)
+        dialog.setFocusId(110)  # Kodi's Down action in the skin.
+        dialog.onFocus(110)
         dialog.tick()
-        dialog.tick()
-        self.assertEqual((dialog.focus, dialog.selected_term()), (110, "Basil"))
-        self.assertNotIn(layer.ENTER_TERMS, dialog.properties)
-        self.assertEqual(dialog.loader.submit.call_args.args[0][2], "Basil")
+        self.assertIsNone(dialog.alphabet_preview)
+        self.assertEqual((dialog.focus, dialog.selected_term()), (110, "Lemon"))
+        self.assertEqual(dialog.loader.submit.call_args.args[0][2], "Lemon")
 
         dialog.setFocusId(100)
         dialog.onFocus(100)
-        dialog.loader.result = self.kodi.episode_pane.Page(0, 1, [row(3)], {4: "Alder"})
+        dialog.loader.result = self.kodi.episode_pane.Page(0, 1, [row(1)], {4: "Alder"})
         dialog.tick()
         self.assertIsNone(dialog.page)
         self.assertIsNone(dialog.preview_term)
         self.assertFalse(dialog.getControl(120).visible)
         self.assertEqual(dialog.getControl(122).text, "")
         dialog.loader.result = None
-        dialog.getControl(100).selectItem(1)
+        self.assertIsNotNone(dialog.alphabet_preview)
         dialog.onClick(100)
         dialog.tick()
-        dialog.tick()
-        self.assertEqual((dialog.focus, dialog.selected_term()), (110, "Lemon"))
-        dialog.getControl(110).selectItem(1)
-        dialog.tick()
+        self.assertIsNone(dialog.alphabet_preview)
+        self.assertEqual((dialog.focus, dialog.selected_term()), (110, "Basil"))
 
         dialog.setFocusId(100)
         dialog.onFocus(100)
+        dialog.getControl(100).selectItem(1)
+        dialog.tick()
         dialog.setFocusId(104)
         dialog.onFocus(104)
+        self.assertIsNone(dialog.alphabet_preview)
+        self.assertEqual(dialog.letter, "B")
+        dialog.setFocusId(100)
         dialog.tick()
-        self.assertFalse(dialog.entering_terms)
-        dialog.setProperty(layer.BROWSE_TERMS, "1")  # Kodi's Up action on a footer button.
-        dialog.tick()
-        dialog.tick()
-        self.assertEqual((dialog.focus, dialog.selected_term()), (110, "Lime"))
+        self.assertIsNotNone(dialog.alphabet_preview)
+        dialog.close()
+        self.assertIsNone(dialog.alphabet_preview)
+        with mock.patch.object(self.kodi.alphabet, "monotonic", return_value=float("inf")):
+            dialog.tick()
+        self.assertEqual(dialog.letter, "B")
+
+    def test_snapshot_refresh_keeps_the_displayed_letter_and_pending_cursor(self):
+        dialog = self.window(automatic={"Basil": [3], "Lemon": [1, 2]})
+        dialog.getControl(100).selectItem(0)
+        with mock.patch.object(self.kodi.alphabet, "monotonic") as clock:
+            clock.return_value = 10.0
+            dialog.tick()
+            index = {"Apple": [4], "Basil": [3], "Lemon": [2], "Lime": []}
+            with mock.patch.object(self.kodi.alphabet, "displayed_index", return_value=(index, {})):
+                dialog.load_snapshot((dialog.dictionary, dialog.packs, index, dialog.catalog), False)
+            self.assertEqual(dialog.getControl(100).getSelectedPosition(), 1)
+            self.assertEqual((dialog.letter, dialog.entries), ("L", ["Lemon", "Lime"]))
+            clock.return_value = 11.1
+            dialog.tick()
+        self.assertEqual(dialog.letter, "B")
 
     def test_no_letters_keep_refresh_and_footer_available(self):
         dialog = self.window(automatic={})
@@ -297,10 +375,8 @@ class IndexWindowTests(TestCase):
         self.assertEqual(dialog.getControl(113).text, "No matching terms.")
         self.assertFalse(dialog.getControl(100).visible)
         self.assertFalse(dialog.getControl(110).visible)
-        dialog.setProperty(self.kodi.alphabet.BROWSE_TERMS, "1")
         dialog.tick()
         self.assertEqual(dialog.focus, 103)
-        self.assertFalse(dialog.entering_terms)
         dialog.onClick(110)
         self.assertIsNone(dialog.choice)
 
@@ -314,10 +390,14 @@ class IndexWindowTests(TestCase):
         dialog.tick()
         dialog.onAction(right)
         self.assertEqual(dialog.focus, 110)
-        dialog.loader.result = pane.Page(0, 2, [row(1, plot="A long plot."), row(2)], {4: "Alder"})
+        dialog.loader.result = pane.Page(0, 2, [row(1, plot="Lemon and Citrus Limon."), row(2)], {4: "Alder"})
         dialog.tick()
         self.assertEqual(dialog.focus, 120)
-        self.assertEqual(dialog.getControl(122).text, "A long plot.")
+        plot = dialog.getControl(122)
+        self.assertEqual(plot.text, "[COLOR FFFFDC82]Lemon[/COLOR] and [COLOR FFFFDC82]Citrus Limon[/COLOR].")
+        changes = len(plot.text_changes)
+        dialog.tick()
+        self.assertEqual(len(plot.text_changes), changes)
         dialog.getControl(120).selectItem(1)
         dialog.tick()
         self.assertEqual(dialog.getControl(122).text, "No plot available.")

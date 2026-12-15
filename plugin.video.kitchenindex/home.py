@@ -1,35 +1,60 @@
 """Remote-friendly landing page with bounded previews of native episode shelves."""
+from functools import partial
 from pathlib import Path
 import sqlite3
+import sys
+from time import monotonic
 
 import xbmc
 import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from addon import enter_dictionary_term, episode_details, episode_item, play_episode, profile_index, rpc
+from addon import (enter_dictionary_term, episode_details, episode_item, export_seed_with_feedback,
+                   import_pack, play_episode, profile_index, rpc)
 from alphabet import browse_index
+from episode_pane import display_text, episode_code
 from explore import (DATE_FILTERS, DEFAULT_SHELVES, FILTERS, SCOPES, SHELVES,
                      SORTS, choose_shelves, move_shelf, parse_episode_number,
-                     preview_shelves, read_shelves, save_shelves)
-from foodpacks import automatic_check
+                     read_shelves, save_shelves)
+from foodpacks import automatic_check, pack_menu
+from home_shelves import ShelfLoad, library_token
 from index_watch import IndexWatch
-from kitchen import LibraryError
-from navigation import BACK, open_directory, route
+from kitchen import LibraryError, is_food
+from navigation import BACK, HOME_OPEN, VIDEOS, leave_direct_home, open_directory, route, wait_for_direct_home
 
 NAME = "Kitchen Index"
 ADDON = "plugin.video.kitchenindex"
 BROWSE, SEARCH, MORE = 101, 102, 104
 FIRST_SHELF = 110
-PREVIEW_SIZE = 5
+STATUS = 109
+MORE_ITEMS = ("Search options", "Food packs", "Import and export", "Refresh Food index",
+              "Customize shelves", "Add index term")
+IMPORT_ITEMS = (("vocabulary", "Import shareable vocabulary"), ("personal", "Import personal episode links"),
+                ("seed", "Import Food seed"))
 
 
-def shelf_items(ids):
-    rows = {row["episodeid"]: row for row in episode_details(list(dict.fromkeys(
-        eid for shelf in ids.values() for eid in shelf[:PREVIEW_SIZE]
-    ))) if isinstance(row.get("file"), str) and row["file"] and isinstance(row.get("title"), str)}
-    return {key: ([rows[eid] for eid in shelf[:PREVIEW_SIZE] if eid in rows],
-                  len(shelf) > PREVIEW_SIZE) for key, shelf in ids.items()}
+def poster_item(row):
+    item = episode_item(row)
+    for key in ("season.poster", "tvshow.poster", "poster"):
+        art = item.getArt(key)
+        if art:
+            item.setProperty("ShelfArt", art)
+            break
+    item.setProperty("ShelfSeries", " ".join(display_text(row.get("showtitle")).split()) or "Unknown series")
+    item.setProperty("ShelfTitle", " ".join(display_text(item.getLabel()).split()))
+    if any(type(row.get(key)) is int and row[key] >= 0 for key in ("season", "episode")):
+        item.setProperty("ShelfCode", episode_code(row))
+    return item
+
+
+def current_episode(chosen):
+    row = next(episode_details([chosen["episodeid"]]), None)
+    keys = ("tvshowid", "file", "season", "episode", "title")
+    if row and all(row.get(key) == chosen.get(key) for key in keys):
+        show = rpc("VideoLibrary.GetTVShowDetails", tvshowid=row["tvshowid"], properties=["genre"])
+        if is_food(show.get("tvshowdetails") or {}):
+            return row
 
 
 def select(dialog, title, choices, current):
@@ -39,59 +64,63 @@ def select(dialog, title, choices, current):
 
 
 class Home(xbmcgui.WindowXMLDialog):
+    ready = False
+    closed = False
     destination = None
+    leaving = False
 
     def onInit(self):
-        self.refresh()
-        if isinstance(self.focus, str):
-            self.setFocusId(FIRST_SHELF + self.visible.index(self.focus) if self.focus in self.visible else BROWSE)
-        else:
-            self.setFocusId(self.focus)
+        self.restore_shelf = self.focus if isinstance(self.focus, str) else None
+        self.setFocusId(BROWSE if self.restore_shelf else self.focus)
+        self.set_previews({})
+        self.set_status("Loading episode shelves…" if self.slots else "Choose shelves under More.")
+        self.ready = True
 
-    def refresh(self):
-        self.slots = read_shelves(self.profile)
-        missing = tuple(key for key in self.slots if key not in self.previews)
-        if missing:
-            try:
-                ids = preview_shelves(rpc, missing, PREVIEW_SIZE + 1, xbmc.Monitor().abortRequested)
-                self.previews.update(shelf_items(ids))
-            except (LibraryError, OSError):
-                xbmcgui.Dialog().notification(NAME, "Could not load episode shelves.")
+    def set_status(self, label):
+        self.getControl(STATUS).setLabel(label)
 
-        self.visible = [key for key in self.slots if self.previews.get(key, ([], False))[0]]
-        self.getControl(109).setVisible(not self.visible)
-        self.getControl(109).setLabel("No Food episodes on these shelves." if self.slots else
-                                      "Choose shelves under More.")
+    def shelf_focused(self):
+        try:
+            return FIRST_SHELF <= self.getFocusId() < FIRST_SHELF + len(self.visible)
+        except RuntimeError:
+            return False
+
+    def set_previews(self, previews):
+        self.previews = previews
+        self.visible = [key for key in self.slots if previews.get(key, ([], False))[0]]
         for index in range(3):
             control = self.getControl(FIRST_SHELF + index)
             heading = self.getControl(120 + index)
             visible = index < len(self.visible)
             control.reset()
-            control.setVisible(visible)
-            heading.setVisible(visible)
             if not visible:
+                control.setVisible(False)
+                heading.setVisible(False)
                 continue
             mode = self.visible[index]
             heading.setLabel(SHELVES[mode])
-            rows, more = self.previews[mode]
-            items = []
-            for row in rows:
-                item = episode_item(row)
-                # Keep wide episode thumbnails letterboxed in the same art slot.
-                art = item.getArt("poster") or item.getArt("thumb") or item.getArt("landscape")
-                if art:
-                    item.setProperty("ShelfArt", art)
-                items.append(item)
+            rows, more = previews[mode]
+            items = [poster_item(row) for row in rows]
             if more:
                 item = xbmcgui.ListItem(label="View all", offscreen=True)
                 item.setProperty("ShelfAction", "1")
                 items.append(item)
             control.addItems(items)
-            control.selectItem(min(self.positions.get(mode, 0), len(items) - 1))
+            position, episodeid = self.positions.get(mode, (0, None))
+            control.selectItem(next((index for index, row in enumerate(rows) if row["episodeid"] == episodeid),
+                                    min(position, len(items) - 1)))
+            control.setVisible(True)
+            heading.setVisible(True)
+
+    def remember_positions(self):
+        for index, mode in enumerate(self.visible):
+            position = self.getControl(FIRST_SHELF + index).getSelectedPosition()
+            rows, _ = self.previews[mode]
+            if position >= 0:
+                self.positions[mode] = (position, rows[position]["episodeid"] if position < len(rows) else None)
 
     def go(self, control, target=None):
-        for index, mode in enumerate(self.visible):
-            self.positions[mode] = self.getControl(FIRST_SHELF + index).getSelectedPosition()
+        self.remember_positions()
         self.focus = control
         self.destination = target
         self.close()
@@ -193,23 +222,44 @@ class Home(xbmcgui.WindowXMLDialog):
                 continue
             return
 
-    def more(self):
-        choice = xbmcgui.Dialog().select("Kitchen Index",
-                                         ["Search options", "Refresh Food index", "Customize shelves",
-                                          "Index files and packs", "Add index term"])
-        if choice == 0:
-            return self.search(advanced=True)
-        elif choice == 1:
-            return "refresh"
-        elif choice == 2:
-            self.customize()
-        elif choice == 3:
-            return route("packs")
-        elif choice == 4:
-            enter_dictionary_term(self.profile)
-        return None
+    def local_files(self, watch):
+        labels = [label for _, label in IMPORT_ITEMS] + ["Export Food seed"]
+        dialog = xbmcgui.Dialog()
+        choice = 0
+        while not watch.abortRequested():
+            choice = dialog.select("Import and export", labels, preselect=choice)
+            if choice < 0 or watch.abortRequested():
+                return
+            if choice < len(IMPORT_ITEMS):
+                import_pack(watch.store, IMPORT_ITEMS[choice][0])
+            else:
+                export_seed_with_feedback(watch.store, *watch.store.snapshot())
+
+    def more(self, addon, watch):
+        dialog = xbmcgui.Dialog()
+        choice = 0
+        while not watch.abortRequested():
+            choice = dialog.select("More", list(MORE_ITEMS), preselect=choice)
+            if choice < 0 or watch.abortRequested():
+                return
+            if choice == 0:
+                return self.search(advanced=True)
+            if choice == 1:
+                pack_menu(addon, watch.store)
+            elif choice == 2:
+                self.local_files(watch)
+            elif choice == 3:
+                return "refresh"
+            elif choice == 4:
+                self.customize()
+                return
+            else:
+                enter_dictionary_term(self.profile)
+                return
 
     def onClick(self, ident):
+        if self.closed or self.leaving or not self.ready:
+            return
         if ident == BROWSE:
             self.go(ident, "browse")
         elif ident == SEARCH:
@@ -226,40 +276,122 @@ class Home(xbmcgui.WindowXMLDialog):
                 self.go(mode, route("shelf", value=mode))
 
     def onAction(self, action):
-        if action.getId() in BACK:
-            self.close()
+        if self.closed or self.leaving:
+            return
+        ident = action.getId()
+        if ident in BACK:
+            self.leaving = True
+            try:
+                leave_direct_home(self.entry, self.watch)
+            finally:
+                self.close()
+        elif self.ready and ident in (1, 2, 3, 4, 7):
+            # A D-pad press during loading takes priority over restoring old focus.
+            self.restore_shelf = None
+
+    def close(self):
+        self.closed = True
+        super().close()
 
 
-def run():
+def show_home(dialog, watch, token):
+    """Pump native controls on the script thread after showing the window."""
+    load = None
+    revision = watch.library_revision
+    pending = bool(dialog.slots)
+    retries = 0
+    retry_at = 0
+    dialog.show()
+    try:
+        while not dialog.closed and not watch.waitForAbort(.08):
+            if not dialog.ready or dialog.closed or not dialog.slots:
+                continue
+            if revision != watch.library_revision:
+                revision = watch.library_revision
+                pending, retries = True, 0
+                retry_at = monotonic() + .75
+                dialog.set_status("Library changed. Move up to refresh shelves." if dialog.shelf_focused() else
+                                  "Library changed. Refreshing shelves…")
+                if load is not None:
+                    load.close()
+                    load = None
+            if pending and monotonic() >= max(retry_at, watch.library_busy_until):
+                if dialog.shelf_focused():
+                    continue
+                dialog.remember_positions()
+                dialog.set_previews({})
+                dialog.set_status("Loading episode shelves…")
+                load = ShelfLoad(dialog.profile, dialog.slots, token, watch, use_cache=revision == 0)
+                pending = False
+            if load is not None and load.result is not None:
+                previews, failed = load.result
+                load.close()
+                load = None
+                if watch.library_revision != revision:
+                    continue
+                if previews is None and retries < 2:
+                    pending = True
+                    retries += 1
+                    retry_at = monotonic() + .75
+                    continue
+                dialog.set_previews(previews or {})
+                if dialog.restore_shelf in dialog.visible:
+                    dialog.setFocusId(FIRST_SHELF + dialog.visible.index(dialog.restore_shelf))
+                dialog.restore_shelf = None
+                dialog.set_status("Shelves unavailable. Reopen Kitchen Index to retry."
+                                  if failed or previews is None else
+                                  "" if dialog.visible else "No Food episodes on these shelves.")
+    finally:
+        if not dialog.closed:
+            dialog.close()
+        if load is not None:
+            load.close()
+
+
+def run(entry=None):
+    if entry and not wait_for_direct_home(entry, xbmc.Monitor()):
+        return
     addon = xbmcaddon.Addon(ADDON)
     path = Path(xbmcvfs.translatePath(addon.getAddonInfo("path")))
     profile = xbmcvfs.translatePath(addon.getAddonInfo("profile"))
     store = profile_index(profile)
     with IndexWatch(store, automatic_check(addon, store)) as watch:
-        home_loop(addon, path, watch)
+        home_loop(addon, path, watch, entry)
 
 
-def home_loop(addon, path, watch):
+def home_loop(addon, path, watch, entry=None):
     profile = watch.store.path
+    token = partial(library_token, Path(xbmcvfs.translatePath("special://database/")),
+                    [Path(xbmcvfs.translatePath(f"special://{root}/advancedsettings.xml"))
+                     for root in ("profile", "masterprofile", "xbmc/system")])
     options = dict(value="", scope="all", watch="all", period="any", sort="relevance", number="")
     focus = BROWSE
-    previews, positions = {}, {}
+    positions = {}
     while not watch.abortRequested():
         dialog = Home("KitchenHome.xml", str(path), "default", "720p")
         dialog.profile, dialog.options, dialog.focus = profile, options, focus
-        dialog.previews, dialog.positions = previews, positions
-        dialog.doModal()
+        dialog.slots, dialog.positions = read_shelves(profile), positions
+        dialog.entry, dialog.watch = entry, watch
+        show_home(dialog, watch, token)
+        if watch.abortRequested():
+            return
         target, focus = dialog.destination, dialog.focus
         if target in ("search", "more"):
-            target = dialog.search(advanced=False) if target == "search" else dialog.more()
+            target = dialog.search(advanced=False) if target == "search" else dialog.more(addon, watch)
             if target is None:
                 continue
         del dialog
         if target is None:
             return
         if isinstance(target, dict):
-            play_episode(target, watch)
-            previews.clear()
+            try:
+                checked = current_episode(target)
+            except (LibraryError, RuntimeError):
+                checked = None
+            if checked:
+                play_episode(checked, watch)
+            else:
+                xbmcgui.Dialog().notification(NAME, "This episode has changed or is no longer available.")
         elif target in ("browse", "refresh"):
             if not browse_index(addon, path, watch, refresh=target == "refresh"):
                 return
@@ -268,11 +400,12 @@ def home_loop(addon, path, watch):
 
 
 if __name__ == "__main__":
-    videos = xbmcgui.Window(10025)
-    videos.setProperty("KitchenIndex.HomeOpen", "1")
+    entry = sys.argv[1] if len(sys.argv) > 1 else None
+    videos = xbmcgui.Window(VIDEOS)
+    videos.setProperty(HOME_OPEN, entry or "1")
     try:
-        run()
+        run(entry)
     except (OSError, ValueError, sqlite3.Error):
         xbmcgui.Dialog().notification(NAME, "This index view is unavailable.")
     finally:
-        videos.clearProperty("KitchenIndex.HomeOpen")
+        videos.clearProperty(HOME_OPEN)
